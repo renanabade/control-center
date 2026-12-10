@@ -24,45 +24,62 @@
             </StackPanel>
         </StackPanel>
 
-        <Grid Grid.Row="1" Padding="20,8,20,16" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition />
-                <ColumnDefinition />
-                <ColumnDefinition />
-            </Grid.ColumnDefinitions>
+        <!-- o painel tem altura fixa: com várias telas, a lista passa do fim e precisa rolar -->
+        <ScrollViewer Grid.Row="1">
+            <StackPanel>
+                <Grid Padding="20,8,20,16" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
 
-            <ToggleButton x:Name="PcOnly" Tag="PcScreenOnly" Click="Mode_Click" HorizontalAlignment="Stretch"
-                          VerticalAlignment="Top" Padding="12,18">
-                <StackPanel Spacing="8">
-                    <FontIcon Glyph="&#xE7F8;" FontSize="24" />
-                    <TextBlock Text="Só a tela do PC" HorizontalAlignment="Center" />
-                    <TextBlock Text="Apaga os monitores; fica só o notebook" TextWrapping="Wrap" TextAlignment="Center"
-                               Style="{StaticResource CaptionTextBlockStyle}"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                </StackPanel>
-            </ToggleButton>
+                    <ToggleButton x:Name="PcOnly" Tag="PcScreenOnly" Click="Mode_Click" HorizontalAlignment="Stretch"
+                                  VerticalAlignment="Top" Padding="12,18">
+                        <StackPanel Spacing="8">
+                            <FontIcon Glyph="&#xE7F8;" FontSize="24" />
+                            <TextBlock Text="Só a tela do PC" HorizontalAlignment="Center" />
+                            <TextBlock Text="Apaga os monitores; fica só o notebook" TextWrapping="Wrap" TextAlignment="Center"
+                                       Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </ToggleButton>
 
-            <ToggleButton x:Name="Extend" Grid.Column="1" Tag="Extend" Click="Mode_Click" HorizontalAlignment="Stretch"
-                          VerticalAlignment="Top" Padding="12,18">
-                <StackPanel Spacing="8">
-                    <FontIcon Glyph="&#xE8A9;" FontSize="24" />
-                    <TextBlock Text="Estender" HorizontalAlignment="Center" />
-                    <TextBlock Text="Todas as telas ligadas" TextWrapping="Wrap" TextAlignment="Center"
-                               Style="{StaticResource CaptionTextBlockStyle}"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                </StackPanel>
-            </ToggleButton>
+                    <ToggleButton x:Name="Extend" Grid.Column="1" Tag="Extend" Click="Mode_Click" HorizontalAlignment="Stretch"
+                                  VerticalAlignment="Top" Padding="12,18">
+                        <StackPanel Spacing="8">
+                            <FontIcon Glyph="&#xE8A9;" FontSize="24" />
+                            <TextBlock Text="Estender" HorizontalAlignment="Center" />
+                            <TextBlock Text="Todas as telas ligadas" TextWrapping="Wrap" TextAlignment="Center"
+                                       Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </ToggleButton>
 
-            <ToggleButton x:Name="SecondOnly" Grid.Column="2" Tag="SecondScreenOnly" Click="Mode_Click" HorizontalAlignment="Stretch"
-                          VerticalAlignment="Top" Padding="12,18">
-                <StackPanel Spacing="8">
-                    <FontIcon Glyph="&#xE7F4;" FontSize="24" />
-                    <TextBlock Text="Só a segunda tela" HorizontalAlignment="Center" />
-                    <TextBlock Text="Apaga o notebook; ficam os monitores" TextWrapping="Wrap" TextAlignment="Center"
-                               Style="{StaticResource CaptionTextBlockStyle}"
+                    <ToggleButton x:Name="SecondOnly" Grid.Column="2" Tag="SecondScreenOnly" Click="Mode_Click" HorizontalAlignment="Stretch"
+                                  VerticalAlignment="Top" Padding="12,18">
+                        <StackPanel Spacing="8">
+                            <FontIcon Glyph="&#xE7F4;" FontSize="24" />
+                            <TextBlock Text="Só a segunda tela" HorizontalAlignment="Center" />
+                            <TextBlock Text="Apaga o notebook; ficam os monitores" TextWrapping="Wrap" TextAlignment="Center"
+                                       Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </ToggleButton>
+                </Grid>
+
+                <!-- uma chave por tela: desligar aqui é o "Desconectar esta tela" do Windows, e vale até ligar de novo -->
+                <StackPanel Padding="20,4,20,16" Spacing="2">
+                    <TextBlock Text="Telas" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock Text="Desligada aqui, a tela continua no cabo, mas o Windows não manda nada para ela."
+                               TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <StackPanel x:Name="Telas" Spacing="0" Margin="0,4,0,0" />
+                    <TextBlock x:Name="TelasAviso" TextWrapping="Wrap" Visibility="Collapsed"
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource SystemFillColorCautionBrush}" />
                 </StackPanel>
-            </ToggleButton>
-        </Grid>
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Page>

@@ -25,6 +25,8 @@ public static class Conforto
       "girar_sentido": 90,
       "atalho_girar": "Ctrl+Alt+R",
       "atalho_tema": "Win+Ctrl+Shift+D",
+      "tela_alternar": "",
+      "atalho_tela": "",
       "luz_noturna_lampada": true,
       "luz_noturna_brilho": 1,
       "luz_noturna_temperatura": 0,

@@ -25,6 +25,15 @@
 
             <Border Style="{StaticResource ConfigCardStyle}">
                 <StackPanel Spacing="12">
+                    <TextBlock Text="Ligar e desligar uma tela" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="Para a TV ou o monitor que fica no cabo: desligada, o Windows não manda janelas nem o cursor para ela, mesmo quando ela é ligada de novo. Cada tela também tem a sua chave em Projetar, no painel." />
+                    <ComboBox x:Name="TelaAtalho" Header="Tela do atalho" MinWidth="320" SelectionChanged="TelaAtalho_SelectionChanged" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource ConfigCardStyle}">
+                <StackPanel Spacing="12">
                     <TextBlock Text="Atalhos de teclado" Style="{StaticResource BodyStrongTextBlockStyle}" />
                     <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                Text="Clique no campo e aperte a combinação, com pelo menos Ctrl, Alt, Shift ou Win. Esc cancela." />
@@ -43,6 +52,14 @@
                         </Grid.ColumnDefinitions>
                         <TextBox x:Name="AtalhoTema" Header="Alternar o tema" IsReadOnly="True" Tag="atalho_tema" PlaceholderText="Desligado" />
                         <Button Grid.Column="1" Content="Desligar" VerticalAlignment="Bottom" Tag="atalho_tema" Click="DesligarAtalho_Click" />
+                    </Grid>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="AtalhoTela" Header="Ligar ou desligar a tela do atalho" IsReadOnly="True" Tag="atalho_tela" PlaceholderText="Desligado" />
+                        <Button Grid.Column="1" Content="Desligar" VerticalAlignment="Bottom" Tag="atalho_tela" Click="DesligarAtalho_Click" />
                     </Grid>
                 </StackPanel>
             </Border>

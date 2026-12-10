@@ -14,7 +14,8 @@ Central de controle do Windows que mora na bandeja, ao lado do relógio. Feita e
 - **Brilho dos monitores**: DDC/CI para monitores externos e WMI para a tela do notebook.
 - **Tema claro/escuro** e **Luz Noturna**.
 - **Cenas** (Trabalho, Noite, Filme...) que ajustam tudo de uma vez, e uma **agenda** por horário.
-- **Projetar** (o mesmo do Win+P) e **girar um monitor** por atalho.
+- **Projetar** (o mesmo do Win+P), **ligar e desligar cada tela** (a TV que fica no cabo, por exemplo) e **girar um
+  monitor** por atalho.
 - **DualSense** por USB ou Bluetooth: cor e intensidade da luz, emulação de **Xbox 360** ou **PS4** (ViGEmBus) e
   troca automática do modo conforme o jogo.
 - **Periféricos**: luz do mouse Razer DeathAdder V2 e dos teclados Redragon Kumara V2 e Pro, sem os programas dos

@@ -3,6 +3,12 @@
 Os pacotes estão em [Releases](https://github.com/renanabade/control-center/releases). O que está em aberto fica nas
 [issues](https://github.com/renanabade/control-center/issues).
 
+## Próxima versão
+
+- **Ligar e desligar uma tela:** cada tela no cabo tem a sua chave em **Projetar**, no painel e no menu da bandeja. É o
+  "Desconectar esta tela" do Windows: a TV ou o monitor continua no cabo, mas não recebe janelas nem o cursor, mesmo
+  quando é ligado de novo. Um atalho opcional liga e desliga a tela escolhida em **Configurações → Aparelhos**.
+
 ## 1.1.0 (2026-11-04)
 
 O que varia de um PC para outro passou a se ajustar nas configurações.
