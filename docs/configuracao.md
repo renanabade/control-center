@@ -73,7 +73,8 @@ editar à mão, use bandeja → **Editar cenas e agenda**: o app percebe quando 
 | `telas_juntas` | Mexer no brilho de uma tela mexe em todas. |
 | `agenda_ativa` | Liga ou desliga a agenda. Em instalação nova, vem desligada e vazia. |
 | `monitor_girar`, `girar_sentido` | Qual monitor gira (ID do EDID) e para que lado (`90` ou `270`). Vazio com uma tela só: gira ela. |
-| `atalho_girar`, `atalho_tema` | Atalhos, como `Ctrl+Alt+R`. Vazio: desligado. |
+| `atalho_girar`, `atalho_tema`, `atalho_tela` | Atalhos, como `Ctrl+Alt+R`. Vazio: desligado. |
+| `tela_alternar` | Qual tela o `atalho_tela` liga e desliga (ID do EDID). Vazio: o atalho não faz nada. |
 | `predefinicoes` | Os botões da lâmpada: `nome`, `brilho`, `temperatura`. |
 | `luz_noturna_lampada`, `luz_noturna_brilho`, `luz_noturna_temperatura` | Se as lâmpadas acesas se ajustam quando a Luz Noturna liga, e para quanto. |
 | `api_ativa` | O app abre o pipe da [API](api.md). Sem esta chave, vale se o serviço está instalado. |
