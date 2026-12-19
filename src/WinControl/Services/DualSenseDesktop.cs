@@ -134,7 +134,7 @@ internal sealed class DualSenseDesktop
 
     private static (double, double) Curva(double x, double y, double expoente)
     {
-        double m = Math.Hypot(x, y);
+        double m = Math.Sqrt(x * x + y * y);
         if (m < ZonaMorta) return (0, 0);
         double k = Math.Pow(Math.Min((m - ZonaMorta) / (1.0 - ZonaMorta), 1.0), expoente) / m;
         return (x * k, y * k);
