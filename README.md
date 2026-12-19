@@ -6,6 +6,8 @@
 
 Central de controle do Windows que mora na bandeja, ao lado do relógio. Feita em C# com WinUI 3.
 
+> Também existe uma versão para Linux/Hyprland em Rust: [control-center-rust](https://github.com/renanabade/control-center-rust).
+
 ![Painel de lâmpadas do Control Center, com cinco lâmpadas e os controles de brilho e temperatura](docs/imagens/painel.png)
 
 - **Lâmpadas Tuya** (G-Light) pela rede local, sem nuvem: ligar/desligar, brilho, temperatura, cor e timer, todas juntas
