@@ -17,7 +17,7 @@ public static class Backup
     private const int Iteracoes = 600_000;
 
     // a senha da API e o log ficam de fora: são deste PC
-    private static readonly string[] Arquivos = ["lamp_config.json", "conforto.json", "dualsense.json", "jogos.json", "perifericos.json"];
+    private static readonly string[] Arquivos = ["lamp_config.json", "conforto.json", "dualsense.json", "jogos.json", "perifericos.json", "tv.json", "audio.json"];
 
     public sealed class Erro(string mensagem) : Exception(mensagem);
 

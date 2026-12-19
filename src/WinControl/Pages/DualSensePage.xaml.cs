@@ -48,6 +48,8 @@ public sealed partial class DualSensePage : Page
             Status.Text = DualSense.Status();
             IntensityText.Text = $"{DualSense.Cfg.Intensidade}%";
             PlayerLeds.IsOn = DualSense.Cfg.LedsJogador;
+            LightControl.IsOn = DualSense.Cfg.LuzDualsense;
+            DesktopMode.IsOn = DualSense.Cfg.ModoDesktop;
             PerMode.IsOn = DualSense.Cfg.CorPorModo;
             ColorLabel.Text = DualSense.Cfg.CorPorModo ? $"Cor por modo · editando {DualSense.Label(DualSense.Efetivo)}" : "Cor por modo";
             SyncWheel();
@@ -103,6 +105,16 @@ public sealed partial class DualSensePage : Page
     private void PlayerLeds_Toggled(object sender, RoutedEventArgs e)
     {
         if (!_updating) DualSense.SetPlayerLeds(PlayerLeds.IsOn);
+    }
+
+    private void LightControl_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (!_updating) DualSense.SetLuzDualsense(LightControl.IsOn);
+    }
+
+    private void DesktopMode_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (!_updating) DualSense.SetModoDesktop(DesktopMode.IsOn);
     }
 
     private void Back_Click(object sender, RoutedEventArgs e) => App.Panel?.GoBack();

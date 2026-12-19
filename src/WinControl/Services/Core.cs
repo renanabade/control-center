@@ -177,6 +177,8 @@ public static class Core
         Lamp.Load();
         Conforto.Start();
         DualSense.Start();
+        AudioSel.Load();
+        RokuTv.Start();
         Perifericos.Start();
         Screens.Start();
         new Thread(NightWatcher) { IsBackground = true, Name = "luz-noturna" }.Start();
