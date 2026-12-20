@@ -192,7 +192,8 @@ public static class AudioSel
         try
         {
             string sel = string.IsNullOrWhiteSpace(s.SshAdaptadorBt) ? "" : $"select {s.SshAdaptadorBt}\\n";
-            string remoto = $"(printf '{sel}{acao} {s.MacBluetooth}\\n'; sleep 10) | timeout 25 bluetoothctl >/dev/null 2>&1";
+            int espera = acao == "disconnect" ? 2 : 6;
+            string remoto = $"(printf '{sel}{acao} {s.MacBluetooth}\\n'; sleep {espera}) | timeout 15 bluetoothctl >/dev/null 2>&1";
             var psi = new ProcessStartInfo("ssh")
             {
                 CreateNoWindow = true,
