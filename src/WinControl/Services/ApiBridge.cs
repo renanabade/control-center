@@ -152,6 +152,9 @@ public static class ApiBridge
         ComandosPonte.Tema => Tema(Args<AjusteTema>(p)),
         ComandosPonte.LuzNoturna => LuzNoturna(Args<AjusteLuzNoturna>(p)),
         ComandosPonte.DualSense => AjustarDualSense(Args<AjusteDualSense>(p)),
+        ComandosPonte.Tv => AjustarTv(Args<AjusteTv>(p)),
+        ComandosPonte.Audio => AjustarAudio(Args<AjusteAudio>(p)),
+        ComandosPonte.Console => AjustarConsole(Args<AjusteConsole>(p)),
         _ => throw new ErroPonte(ErrosPonte.Invalido, $"Comando desconhecido: {p.Comando}"),
     };
 
@@ -184,9 +187,16 @@ public static class ApiBridge
                                    DualSense.Cfg.Intensidade, DualSense.Problema);
     }
 
+    private static EstadoTv EstadoDaTv() =>
+        new(RokuTv.Cfg.Ativo, RokuTv.AtivaNoWindows, RokuTv.EmModoSoTv, ModoConsole.Atual);
+
+    private static EstadoAudio EstadoDoAudio() =>
+        new(AudioSel.Cfg.Ativo, AudioSel.SaidaAtual(), AudioSel.ListarNomes());
+
     private static EstadoGeral Estado() =>
         new(EstadoDaLampada(), EstadoDasTelas(), EstadoDaAparencia(), EstadoDoDualSense(), Conforto.Cena,
-            Lamp.Aqui.Select(l => new ResumoLampada(l.Nome, l.Cur.Online, l.Cur.On && l.Cur.Online, l.Cur.B)).ToList());
+            Lamp.Aqui.Select(l => new ResumoLampada(l.Nome, l.Cur.Online, l.Cur.On && l.Cur.Online, l.Cur.B)).ToList(),
+            EstadoDaTv(), EstadoDoAudio());
 
     private static List<Cena> ListarCenas() => Conforto.Cenas.OfType<System.Text.Json.Nodes.JsonObject>()
         .Where(c => c["nome"] != null)
@@ -301,5 +311,51 @@ public static class ApiBridge
             DualSense.SetModo(m switch { "xbox360" => DualSense.Modo.Xbox360, "ps4" => DualSense.Modo.Ps4, _ => DualSense.Modo.DualSense });
         if (a.Automatico is { } auto) DualSense.SetAutomatico(auto);
         return EstadoDoDualSense();
+    }
+
+    // ---------------- TV, Áudio e Console ----------------
+    private static EstadoTv AjustarTv(AjusteTv a)
+    {
+        if (!RokuTv.Cfg.Ativo) throw new ErroPonte(ErrosPonte.Indisponivel, "A integração com a TV Roku não está configurada/ativa.");
+        if (a.Ligada is { } ligar)
+        {
+            RokuTv.DefinirEnergia(ligar, soTv: a.SoTv == true);
+        }
+        else if (a.SoTv is { } soTv)
+        {
+            if (soTv) RokuTv.GarantirSoTv();
+            else RokuTv.RestaurarTelas();
+        }
+        return EstadoDaTv();
+    }
+
+    private static EstadoAudio AjustarAudio(AjusteAudio a)
+    {
+        if (!AudioSel.Cfg.Ativo) throw new ErroPonte(ErrosPonte.Indisponivel, "O seletor de áudio não está configurado/ativo.");
+        if (a.Proxima == true)
+        {
+            AudioSel.Ciclo();
+        }
+        else if (!string.IsNullOrWhiteSpace(a.Saida))
+        {
+            if (!AudioSel.AtivarPorNome(a.Saida))
+                throw new ErroPonte(ErrosPonte.NaoEncontrado, $"Saída de áudio '{a.Saida}' não encontrada ou indisponível.");
+        }
+        return EstadoDoAudio();
+    }
+
+    private static EstadoTv AjustarConsole(AjusteConsole a)
+    {
+        bool soTv = a.SoTv ?? true;
+        var launcher = (a.Launcher ?? "").Trim().ToLowerInvariant();
+        var (ok, desc) = launcher switch
+        {
+            "xbox" or "steam" => ModoConsole.Abrir(launcher, soTv),
+            "alternar" => ModoConsole.Alternar(soTv),
+            "sair" => ModoConsole.Sair(restaurarTelas: soTv),
+            _ => (false, $"Launcher inválido: '{a.Launcher}'."),
+        };
+        if (!ok) throw new ErroPonte(ErrosPonte.Invalido, desc);
+        return EstadoDaTv();
     }
 }

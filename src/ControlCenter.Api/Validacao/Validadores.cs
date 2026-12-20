@@ -70,3 +70,29 @@ public sealed class AjusteDualSenseValidator : AbstractValidator<AjusteDualSense
             .WithName("ajuste").WithMessage("Informe ao menos um entre cor, intensidade, modo e automatico.");
     }
 }
+
+public sealed class AjusteTvValidator : AbstractValidator<AjusteTv>
+{
+    public AjusteTvValidator() =>
+        RuleFor(x => x).Must(x => x.Ligada != null || x.SoTv != null)
+            .WithName("ajuste").WithMessage("Informe 'ligada' ou 'soTv'.");
+}
+
+public sealed class AjusteAudioValidator : AbstractValidator<AjusteAudio>
+{
+    public AjusteAudioValidator()
+    {
+        RuleFor(x => x).Must(x => !string.IsNullOrWhiteSpace(x.Saida) || x.Proxima == true)
+            .WithName("ajuste").WithMessage("Informe 'saida' ou 'proxima': true.");
+        RuleFor(x => x).Must(x => !(x.Saida != null && x.Proxima == true))
+            .WithName("ajuste").WithMessage("Informe apenas 'saida' ou 'proxima', não ambos.");
+    }
+}
+
+public sealed class AjusteConsoleValidator : AbstractValidator<AjusteConsole>
+{
+    public AjusteConsoleValidator() =>
+        RuleFor(x => x.Launcher).NotNull()
+            .Must(l => l?.Trim().ToLowerInvariant() is "xbox" or "steam" or "alternar" or "sair")
+            .WithMessage("O launcher deve ser 'xbox', 'steam', 'alternar' ou 'sair'.");
+}

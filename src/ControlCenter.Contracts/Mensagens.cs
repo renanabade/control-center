@@ -30,6 +30,10 @@ public sealed record EstadoDualSense(
     int Intensidade,
     string? Problema);
 
+public sealed record EstadoTv(bool Configurada, bool TelaLigada, bool ModoSoTv, string LauncherAtivo);
+
+public sealed record EstadoAudio(bool Configurado, string? SaidaAtual, IReadOnlyList<string> Saidas);
+
 public sealed record EstadoGeral(
     /// <summary>Todas as lâmpadas da rede em que o PC está, resumidas. Os comandos da lâmpada valem para todas elas.</summary>
     EstadoLampada Lampada,
@@ -38,7 +42,9 @@ public sealed record EstadoGeral(
     EstadoDualSense DualSense,
     string? CenaAtiva,
     /// <summary>Cada lâmpada da rede em que o PC está.</summary>
-    IReadOnlyList<ResumoLampada> Lampadas);
+    IReadOnlyList<ResumoLampada> Lampadas,
+    EstadoTv? Tv = null,
+    EstadoAudio? Audio = null);
 
 public sealed record ResumoLampada(string Nome, bool Online, bool Ligada, int Brilho);
 
@@ -61,6 +67,12 @@ public sealed record AjusteTema(string? Tema);
 public sealed record AjusteLuzNoturna(bool? Ligada);
 
 public sealed record AjusteDualSense(string? Cor, int? Intensidade, string? Modo, bool? Automatico);
+
+public sealed record AjusteTv(bool? Ligada, bool? SoTv);
+
+public sealed record AjusteAudio(string? Saida, bool? Proxima);
+
+public sealed record AjusteConsole(string? Launcher, bool? SoTv);
 
 // Argumentos internos da ponte (na API, esses valores vêm da rota)
 

@@ -16,6 +16,9 @@ public static class ComandosPonte
     public const string Tema = "aparencia.tema";
     public const string LuzNoturna = "aparencia.luz_noturna";
     public const string DualSense = "dualsense.ajustar";
+    public const string Tv = "tv.ajustar";
+    public const string Audio = "audio.ajustar";
+    public const string Console = "console.ajustar";
 }
 
 /// <summary>O motivo da falha, para a API escolher o status HTTP sem depender do texto da mensagem.</summary>

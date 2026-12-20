@@ -5,8 +5,81 @@ using ControlCenter.Api.Dados;
 using ControlCenter.Api.Ponte;
 using ControlCenter.Contracts;
 using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 
 namespace ControlCenter.Api.Infra;
+
+/// <summary>
+/// Garante idempotência usando o header Idempotency-Key persistido no próprio SQLite (sem Redis).
+/// Ideal para retries de clientes HTTP e do adapter da Alexa (enviando o requestId).
+/// </summary>
+public sealed class FiltroIdempotencia(HistoricoDb db, TimeProvider relogio, ILogger<FiltroIdempotencia> log) : IEndpointFilter
+{
+    private static readonly TimeSpan Validade = TimeSpan.FromHours(24);
+    private const int MaxChave = 128, MaxCorpo = 16000;
+
+    public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext ctx, EndpointFilterDelegate next)
+    {
+        var http = ctx.HttpContext;
+        var chave = http.Request.Headers["Idempotency-Key"].FirstOrDefault()?.Trim();
+        if (string.IsNullOrEmpty(chave)) return await next(ctx);
+        if (chave.Length > MaxChave)
+            return Results.Problem("Header Idempotency-Key excede 128 caracteres.", statusCode: StatusCodes.Status400BadRequest);
+
+        var usuario = http.User.FindFirstValue("sub") ?? "?";
+        var metodo = http.Request.Method;
+        var caminho = http.Request.Path.Value ?? "";
+        var limite = relogio.GetUtcNow().UtcDateTime - Validade;
+
+        var existente = await db.Idempotencias.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Chave == chave && x.Usuario == usuario && x.Metodo == metodo && x.Caminho == caminho,
+                http.RequestAborted);
+        if (existente != null && existente.CriadoUtc >= limite)
+        {
+            http.Response.Headers["Idempotency-Replayed"] = "true";
+            return Results.Content(existente.CorpoJson, "application/json", statusCode: existente.Status);
+        }
+
+        var resultado = await next(ctx);
+        int status = (resultado as IStatusCodeHttpResult)?.StatusCode ?? StatusCodes.Status200OK;
+        if (status < 500)
+        {
+            try
+            {
+                if (existente != null)
+                {
+                    db.Idempotencias.Remove(existente);
+                    await db.SaveChangesAsync(CancellationToken.None);
+                }
+
+                string corpo = resultado switch
+                {
+                    IValueHttpResult { Value: { } val } => JsonSerializer.Serialize(val, val.GetType(), ProtocoloPonte.Json),
+                    IResult => "{}",
+                    null => "{}",
+                    _ => JsonSerializer.Serialize(resultado, resultado.GetType(), ProtocoloPonte.Json),
+                };
+                if (corpo.Length <= MaxCorpo)
+                {
+                    db.Idempotencias.Add(new RegistroIdempotencia
+                    {
+                        Chave = chave,
+                        Usuario = usuario,
+                        Metodo = metodo,
+                        Caminho = caminho,
+                        Status = status,
+                        CorpoJson = corpo,
+                        CriadoUtc = relogio.GetUtcNow().UtcDateTime,
+                    });
+                    await db.SaveChangesAsync(CancellationToken.None);
+                }
+            }
+            catch (DbUpdateException e) { log.LogWarning(e, "Corrida ao gravar Idempotency-Key {Chave}", chave); }
+            catch (Exception e) { log.LogError(e, "Erro ao gravar Idempotency-Key {Chave}", chave); }
+        }
+        return resultado;
+    }
+}
 
 /// <summary>Roda o validador do FluentValidation do corpo do pedido e devolve 400 no formato ValidationProblemDetails.</summary>
 public sealed class FiltroValidacao<T>(IValidator<T> validador) : IEndpointFilter

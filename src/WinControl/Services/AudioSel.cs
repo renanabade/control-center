@@ -56,6 +56,24 @@ public static class AudioSel
         catch (Exception e) { Log.Write($"audio.json inválido, usando padrão: {e.Message}"); }
     }
 
+    public static IReadOnlyList<string> ListarNomes() => Cfg.Saidas.Select(s => s.Nome).ToList();
+
+    public static string? SaidaAtual()
+    {
+        try
+        {
+            var id = ObterPadraoId();
+            if (id == null) return null;
+            var dev = ListarAtivos().FirstOrDefault(d => d.id == id);
+            if (string.IsNullOrWhiteSpace(dev.nome)) return null;
+            var configurada = Cfg.Saidas.FirstOrDefault(s =>
+                !string.IsNullOrWhiteSpace(s.MatchNome) &&
+                dev.nome.Contains(s.MatchNome, StringComparison.OrdinalIgnoreCase));
+            return configurada?.Nome ?? dev.nome;
+        }
+        catch { return null; }
+    }
+
     /// <summary>Avança para a próxima saída de som configurada e disponível no Windows.</summary>
     public static void Ciclo()
     {
