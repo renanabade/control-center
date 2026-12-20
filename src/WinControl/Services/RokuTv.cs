@@ -1,0 +1,334 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
+
+namespace WinControl.Services;
+
+/// <summary>
+/// Integração opcional com TV Roku na rede local (ECP, porta 8060), configurada em tv.json (desligada por padrão):
+/// - Vigia a TV a cada 3 s: entrou no HDMI do PC -> liga a tela da TV no Windows; saiu/desligou -> desliga a tela
+///   (evita telas fantasma em standby/boot/hotplug, com debounce de 3 leituras).
+/// - Atalhos do DualSense (Share+Options): toggle (liga/desliga TV e tela) e só-TV (apaga/restaura as outras telas).
+/// </summary>
+public static class RokuTv
+{
+    public sealed class Config
+    {
+        public bool Ativo { get; set; }
+        /// <summary>IP local da TV Roku (redescoberto via SSDP se mudar).</summary>
+        public string Ip { get; set; } = "";
+        /// <summary>Opcional: MAC da TV para Wake-on-LAN ao acordar.</summary>
+        public string Mac { get; set; } = "";
+        /// <summary>ID do EDID ou trecho do nome da tela da TV (como aparece em TelasLigadas).</summary>
+        public string Tela { get; set; } = "";
+        public string HdmiPc { get; set; } = "tvinput.hdmi2";
+        public string HdmiOutro { get; set; } = "tvinput.hdmi1";
+        /// <summary>Opcional: nome da saída de áudio (AudioSel) ao ligar o modo TV.</summary>
+        public string AudioTv { get; set; } = "";
+    }
+
+    public static Config Cfg { get; private set; } = new();
+
+    private static string ConfigFile => Path.Combine(AppPaths.Dir, "tv.json");
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+    };
+
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMilliseconds(1800) };
+    private static readonly object AcaoGate = new();
+    private static DateTime _acaoManualAte = DateTime.MinValue;
+    private static List<string>? _telasAntesSoTv;
+
+    private const int LeiturasParaSair = 3;
+    private static readonly TimeSpan CooldownDesligar = TimeSpan.FromSeconds(12);
+    private static readonly TimeSpan IntervaloSsdp = TimeSpan.FromSeconds(45);
+
+    public static void Start()
+    {
+        Load();
+        if (!Cfg.Ativo) return;
+        new Thread(VigiaLoop) { IsBackground = true, Name = "roku-tv" }.Start();
+        Log.Write($"vigia Roku TV iniciado ({Cfg.Ip} / {Cfg.Tela})");
+    }
+
+    private static void Load()
+    {
+        try
+        {
+            if (File.Exists(ConfigFile))
+                Cfg = JsonSerializer.Deserialize<Config>(File.ReadAllText(ConfigFile), Json) ?? new();
+        }
+        catch (Exception e) { Log.Write($"tv.json inválido, usando padrão: {e.Message}"); }
+    }
+
+    private static void Save()
+    {
+        try { File.WriteAllText(ConfigFile, JsonSerializer.Serialize(Cfg, Json)); }
+        catch (Exception e) { Log.Write($"não consegui salvar tv.json: {e.Message}"); }
+    }
+
+    private static TelasLigadas.Tela? AcharTelaTv()
+    {
+        if (string.IsNullOrWhiteSpace(Cfg.Tela)) return null;
+        return TelasLigadas.Listar().FirstOrDefault(t =>
+            t.Id.Equals(Cfg.Tela, StringComparison.OrdinalIgnoreCase) ||
+            t.Nome.Contains(Cfg.Tela, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // ---------------- ações manuais (atalhos do controle) ----------------
+    public static void Toggle(bool desligarTv = true)
+    {
+        if (!Cfg.Ativo) return;
+        Task.Run(() =>
+        {
+            lock (AcaoGate)
+            {
+                _acaoManualAte = DateTime.UtcNow.AddSeconds(10);
+                var tela = AcharTelaTv();
+                if (tela?.Ligada == true) Desligar(desligarTv, soTela: false);
+                else Ligar(soTela: false);
+            }
+        });
+    }
+
+    public static void SoTv(bool toggle = true)
+    {
+        if (!Cfg.Ativo) return;
+        Task.Run(() =>
+        {
+            lock (AcaoGate)
+            {
+                _acaoManualAte = DateTime.UtcNow.AddSeconds(10);
+                var telas = TelasLigadas.Listar();
+                var tv = AcharTelaTv();
+                if (tv == null) return;
+
+                var outrasLigadas = telas.Where(t => t.Id != tv.Id && t.Ligada).ToList();
+                if (toggle && tv.Ligada && outrasLigadas.Count == 0 && _telasAntesSoTv != null)
+                {
+                    // volta todas as telas que estavam ligadas antes do modo Só TV
+                    foreach (var id in _telasAntesSoTv) TelasLigadas.Definir(id, true);
+                    _telasAntesSoTv = null;
+                    Ui.Run(() => App.Tray?.Balloon("TV", "Telas restauradas"));
+                    return;
+                }
+
+                // garante TV ligada antes de desligar as outras (nunca deixa o PC sem nenhuma tela)
+                if (!tv.Ligada) Ligar(soTela: false);
+                _telasAntesSoTv = outrasLigadas.Select(t => t.Id).ToList();
+                foreach (var outra in outrasLigadas) TelasLigadas.Definir(outra.Id, false);
+                Ui.Run(() => App.Tray?.Balloon("TV", "Modo Só TV"));
+            }
+        });
+    }
+
+    private static bool Ligar(bool soTela)
+    {
+        if (!soTela)
+        {
+            EnviarWol(Cfg.Mac);
+            PostEcp("/keypress/PowerOn");
+            Thread.Sleep(600);
+            if (!string.IsNullOrWhiteSpace(Cfg.HdmiPc)) PostEcp($"/launch/{Cfg.HdmiPc}");
+        }
+        bool ok = true;
+        var tela = AcharTelaTv();
+        if (tela != null && !tela.Ligada)
+        {
+            string desc;
+            (ok, desc) = TelasLigadas.Definir(tela.Id, true);
+            Log.Write($"TV: ligar tela -> {ok} ({desc})");
+        }
+        if (!soTela && !string.IsNullOrWhiteSpace(Cfg.AudioTv))
+            AudioSel.AtivarPorNome(Cfg.AudioTv);
+        if (!soTela) Ui.Run(() => App.Tray?.Balloon("TV", "TV ligada no HDMI do PC"));
+        return ok;
+    }
+
+    private static void Desligar(bool powerOff, bool soTela)
+    {
+        // se estava em Só TV, restaura as outras telas antes de desligar a TV
+        if (_telasAntesSoTv != null)
+        {
+            foreach (var id in _telasAntesSoTv) TelasLigadas.Definir(id, true);
+            _telasAntesSoTv = null;
+        }
+        var tela = AcharTelaTv();
+        if (tela != null && tela.Ligada)
+        {
+            var (ok, desc) = TelasLigadas.Definir(tela.Id, false);
+            Log.Write($"TV: desligar tela -> {ok} ({desc})");
+        }
+        if (!soTela)
+        {
+            if (powerOff) PostEcp("/keypress/PowerOff");
+            else if (!string.IsNullOrWhiteSpace(Cfg.HdmiOutro)) PostEcp($"/launch/{Cfg.HdmiOutro}");
+            AudioSel.RestaurarAnterior();
+            Ui.Run(() => App.Tray?.Balloon("TV", powerOff ? "TV desligada" : "TV fora do HDMI do PC"));
+        }
+    }
+
+    // ---------------- vigia ECP (porta 8060) ----------------
+    private enum Leitura { NoHdmiPc, Fora, Indefinida }
+
+    private static void VigiaLoop()
+    {
+        bool? noHdmi = null;
+        int foraSeguidas = 0;
+        DateTime ultimoLigar = DateTime.MinValue;
+        DateTime ultimoDesligar = DateTime.MinValue;
+        DateTime ultimoSsdp = DateTime.MinValue;
+
+        while (true)
+        {
+            try
+            {
+                if (DateTime.UtcNow < _acaoManualAte)
+                {
+                    foraSeguidas = 0;
+                    Thread.Sleep(1500);
+                    continue;
+                }
+
+                var leitura = Consultar(ref ultimoSsdp);
+                var tela = AcharTelaTv();
+                bool telaAtiva = tela?.Ligada == true;
+
+                if (leitura == Leitura.NoHdmiPc)
+                {
+                    foraSeguidas = 0;
+                    ultimoDesligar = DateTime.MinValue;
+                    if (noHdmi != true)
+                    {
+                        if (tela == null || telaAtiva)
+                        {
+                            noHdmi = true;
+                        }
+                        else if ((DateTime.UtcNow - ultimoLigar) >= TimeSpan.FromSeconds(10))
+                        {
+                            ultimoLigar = DateTime.UtcNow;
+                            Log.Write("TV: entrou no HDMI do PC -> ligando tela");
+                            bool ok;
+                            lock (AcaoGate) ok = Ligar(soTela: true);
+                            if (ok) noHdmi = true;
+                        }
+                    }
+                }
+                else if (leitura == Leitura.Fora)
+                {
+                    foraSeguidas++;
+                    if (foraSeguidas >= LeiturasParaSair)
+                    {
+                        noHdmi = false;
+                        if (telaAtiva && (DateTime.UtcNow - ultimoDesligar) >= CooldownDesligar)
+                        {
+                            ultimoDesligar = DateTime.UtcNow;
+                            Log.Write("TV: fora do HDMI do PC com tela ativa -> desligando tela");
+                            lock (AcaoGate) Desligar(powerOff: false, soTela: true);
+                        }
+                    }
+                }
+            }
+            catch (Exception e) { Log.Write($"TV: erro no vigia: {e.Message}"); }
+            Thread.Sleep(3000);
+        }
+    }
+
+    private static Leitura Consultar(ref DateTime ultimoSsdp)
+    {
+        string ip = Cfg.Ip;
+        string? dev = string.IsNullOrWhiteSpace(ip) ? null : GetTexto($"http://{ip}:8060/query/device-info");
+        if (dev == null)
+        {
+            if ((DateTime.UtcNow - ultimoSsdp) < IntervaloSsdp) return Leitura.Fora;
+            ultimoSsdp = DateTime.UtcNow;
+            var novoIp = DescobrirSsdp();
+            if (novoIp == null) return Leitura.Fora;
+            dev = GetTexto($"http://{novoIp}:8060/query/device-info");
+            if (dev == null) return Leitura.Fora;
+            if (novoIp != ip)
+            {
+                Log.Write($"TV: Roku redescoberta em {novoIp} (antes {ip})");
+                Cfg.Ip = novoIp;
+                Save();
+            }
+            ip = novoIp;
+        }
+
+        if (!dev.Contains("<power-mode>PowerOn</power-mode>", StringComparison.Ordinal))
+            return Leitura.Fora;
+
+        var app = GetTexto($"http://{ip}:8060/query/active-app");
+        if (app == null) return Leitura.Fora;
+        if (app.Contains($"id=\"{Cfg.HdmiPc}\"", StringComparison.Ordinal))
+            return Leitura.NoHdmiPc;
+
+        // resposta vazia/incompleta no meio do uso não conta para desligar a tela
+        bool temId = app.Contains("id=\"", StringComparison.Ordinal) && !app.Contains("id=\"\"", StringComparison.Ordinal);
+        bool temApp = app.Contains("</app>", StringComparison.Ordinal);
+        return (temId || temApp) ? Leitura.Fora : Leitura.Indefinida;
+    }
+
+    private static string? GetTexto(string url)
+    {
+        try { return Http.GetStringAsync(url).GetAwaiter().GetResult(); }
+        catch { return null; }
+    }
+
+    private static void PostEcp(string path)
+    {
+        if (string.IsNullOrWhiteSpace(Cfg.Ip)) return;
+        try { Http.PostAsync($"http://{Cfg.Ip}:8060{path}", null).GetAwaiter().GetResult(); }
+        catch { }
+    }
+
+    private static string? DescobrirSsdp()
+    {
+        try
+        {
+            byte[] msg = Encoding.ASCII.GetBytes(
+                "M-SEARCH * HTTP/1.1\r\nHost: 239.255.255.250:1900\r\nMan: \"ssdp:discover\"\r\nST: roku:ecp\r\nMX: 2\r\n\r\n");
+            using var udp = new UdpClient();
+            udp.Client.ReceiveTimeout = 1800;
+            udp.Send(msg, msg.Length, new IPEndPoint(IPAddress.Parse("239.255.255.250"), 1900));
+            var end = DateTime.UtcNow.AddMilliseconds(1800);
+            while (DateTime.UtcNow < end)
+            {
+                var ep = new IPEndPoint(IPAddress.Any, 0);
+                var data = udp.Receive(ref ep);
+                string txt = Encoding.ASCII.GetString(data);
+                if (!txt.Contains("roku", StringComparison.OrdinalIgnoreCase)) continue;
+                foreach (var linha in txt.Split('\n'))
+                {
+                    if (!linha.StartsWith("LOCATION:", StringComparison.OrdinalIgnoreCase)) continue;
+                    string val = linha["LOCATION:".Length..].Trim();
+                    if (Uri.TryCreate(val, UriKind.Absolute, out var uri) && !string.IsNullOrEmpty(uri.Host))
+                        return uri.Host;
+                }
+                return ep.Address.ToString();
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    private static void EnviarWol(string mac)
+    {
+        if (string.IsNullOrWhiteSpace(mac)) return;
+        try
+        {
+            var hex = mac.Replace(":", "").Replace("-", "").Trim();
+            if (hex.Length != 12) return;
+            var macBytes = Convert.FromHexString(hex);
+            var pkt = new byte[6 + 16 * 6];
+            Array.Fill<byte>(pkt, 0xFF, 0, 6);
+            for (int i = 0; i < 16; i++) Array.Copy(macBytes, 0, pkt, 6 + i * 6, 6);
+            using var udp = new UdpClient { EnableBroadcast = true };
+            udp.Send(pkt, pkt.Length, new IPEndPoint(IPAddress.Broadcast, 9));
+        }
+        catch { }
+    }
+}

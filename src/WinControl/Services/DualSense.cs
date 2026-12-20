@@ -26,6 +26,10 @@ public static class DualSense
         public int Intensidade { get; set; } = 60;           // 0-100; a barra não tem brilho próprio, escala o RGB
         public Modo Modo { get; set; } = Modo.DualSense;
         public bool LedsJogador { get; set; }
+        /// <summary>Se desligado, o app não mexe na barra de luz nem nos LEDs (ficam com a Steam): só apaga o Mute e vibra nos atalhos.</summary>
+        public bool LuzDualsense { get; set; } = true;
+        /// <summary>Fora de jogo, o DualSense comanda o Windows como mouse e teclado.</summary>
+        public bool ModoDesktop { get; set; }
         /// <summary>Escolhe o modo pelo jogo aberto (Jogos.cs); sem jogo, fica no nativo.</summary>
         public bool Automatico { get; set; }
     }
@@ -74,12 +78,30 @@ public static class DualSense
     private static ViGEmClient? _vigem;
     private static IVirtualGamepad? _pad;
     private static Modo? _padModo;
+    private static volatile bool _suspenso;
 
     public static void Start()
     {
         Load();
         SyncPerifericos();
         Jogos.Start();
+        // o ViGEmBus (arquivado) já derrubou o Windows com tela azul ao acordar da suspensão: antes de suspender
+        // larga o driver por completo, e ao voltar recria o controle virtual
+        Microsoft.Win32.SystemEvents.PowerModeChanged += (_, e) =>
+        {
+            if (e.Mode == Microsoft.Win32.PowerModes.Suspend)
+            {
+                _suspenso = true;
+                ReleaseBus();
+                Log.Write("suspensão: controle virtual e ViGEmBus liberados");
+            }
+            else if (e.Mode == Microsoft.Win32.PowerModes.Resume)
+            {
+                _suspenso = false;
+                Log.Write("voltou da suspensão");
+                Reapply();
+            }
+        };
         new Thread(Reader) { IsBackground = true, Name = "dualsense" }.Start();
         new Thread(Writer) { IsBackground = true, Name = "dualsense-saida" }.Start();
     }
@@ -87,7 +109,7 @@ public static class DualSense
     /// <summary>Ao sair: tira o controle virtual e devolve o real aos jogos.</summary>
     public static void Stop()
     {
-        DisconnectPad();
+        ReleaseBus();
         HidHide(false);
     }
 
@@ -122,6 +144,10 @@ public static class DualSense
     public static void SetIntensity(int v) { Cfg.Intensidade = Math.Clamp(v, 0, 100); Changed(); }
 
     public static void SetPlayerLeds(bool on) { Cfg.LedsJogador = on; Changed(); }
+
+    public static void SetLuzDualsense(bool on) { Cfg.LuzDualsense = on; _forceSend = true; Changed(); }
+
+    public static void SetModoDesktop(bool on) { Cfg.ModoDesktop = on; Save(); PadEvent.Set(); Bus.Notify(); }
 
     public static void SetModo(Modo m)
     {
@@ -220,19 +246,27 @@ public static class DualSense
                 Bus.Notify();
 
                 var buf = new byte[dev.GetMaxInputReportLength()];
-                while (true)
+                var desktop = new DualSenseDesktop();
+                try
                 {
-                    int n = stream.Read(buf, 0, buf.Length);
-                    // USB: 0x01 com os dados a partir do byte 1; Bluetooth: 0x31 a partir do byte 2
-                    int o = buf[0] == 0x01 && !Bluetooth ? 1 : buf[0] == 0x31 ? 2 : -1;
-                    if (o < 0 || n < o + 53) continue;
-                    var span = new ReadOnlySpan<byte>(buf, o, n - o);
-                    UpdateBattery(span);
-                    Forward(span, Shortcut(span));
-                    // o controle manda 250-1000 relatórios/s. Sem controle virtual só interessam o atalho e a bateria:
-                    // 20 leituras/s bastam (um aperto do atalho dura bem mais que 50 ms). O controle virtual acorda na hora
-                    if (_pad == null) PadEvent.WaitOne(50);
+                    while (true)
+                    {
+                        int n = stream.Read(buf, 0, buf.Length);
+                        // USB: 0x01 com os dados a partir do byte 1; Bluetooth: 0x31 a partir do byte 2
+                        int o = buf[0] == 0x01 && !Bluetooth ? 1 : buf[0] == 0x31 ? 2 : -1;
+                        if (o < 0 || n < o + 53) continue;
+                        var span = new ReadOnlySpan<byte>(buf, o, n - o);
+                        UpdateBattery(span);
+                        bool muteHeld = Shortcut(span);
+                        bool modoDesktopAtivo = Cfg.ModoDesktop && Jogos.Atual == null && !muteHeld;
+                        desktop.Processar(span, modoDesktopAtivo);
+                        Forward(span, muteHeld);
+                        // o controle manda 250-1000 relatórios/s. Sem controle virtual nem modo desktop só interessam
+                        // o atalho e a bateria (20 leituras/s bastam). No modo desktop, ~120 Hz deixa o mouse suave
+                        if (_pad == null) PadEvent.WaitOne(modoDesktopAtivo ? 8 : 50);
+                    }
                 }
+                finally { desktop.SoltarTudo(); }
             }
             catch (Exception e) { Log.Write($"DualSense desconectado: {e.Message}"); }
             finally
@@ -241,7 +275,7 @@ public static class DualSense
                 _stream = null;
                 Conectado = false;
                 Bateria = null;
-                DisconnectPad();   // sem controle físico, o virtual some também
+                ReleaseBus();   // sem controle físico, o virtual some e o app solta o driver
                 Bus.Notify();
             }
         }
@@ -261,12 +295,13 @@ public static class DualSense
     {
         lock (PadGate)
         {
+            if (_suspenso) return;   // a volta da suspensão chama de novo
             var want = Conectado ? Efetivo : Modo.DualSense;
             if (_pad != null && _padModo == want) return;
             DisconnectPad();
             if (want != _lastWant) { _lastWant = want; StartTransition(); }
             Problema = null;
-            if (want == Modo.DualSense) { HidHide(false); Bus.Notify(); return; }
+            if (want == Modo.DualSense) { ReleaseBus(); HidHide(false); Bus.Notify(); return; }
             try
             {
                 _vigem ??= new ViGEmClient();
@@ -330,11 +365,23 @@ public static class DualSense
         lock (PadGate)
         {
             if (_pad == null) return;
-            try { _pad.Disconnect(); } catch { }
+            try { _pad.Disconnect(); } catch (Exception e) { Log.Write($"emulação: falha ao remover o controle virtual: {e.Message}"); }
             _pad = null;
             _padModo = null;
             SetGameColor(null);
             Rumble(0, 0);
+        }
+    }
+
+    /// <summary>Tira o controle virtual e fecha a conexão com o ViGEmBus: sem emulação, o app não fala com o driver.</summary>
+    private static void ReleaseBus()
+    {
+        lock (PadGate)
+        {
+            DisconnectPad();
+            if (_vigem == null) return;
+            try { _vigem.Dispose(); } catch (Exception e) { Log.Write($"emulação: falha ao fechar o ViGEmBus: {e.Message}"); }
+            _vigem = null;
         }
     }
 
@@ -345,15 +392,29 @@ public static class DualSense
         OutputEvent.Set();
     }
 
-    // ---------------- atalho: Mute + direcional troca o modo ----------------
+    // ---------------- atalhos: Mute + direcional, toque no Mute (som), Share+Options (TV) ----------------
     private static int _lastDpad = 8;
     private static DateTime _buzzUntil;
+    private static bool _muteSegurado;
+    private static bool _muteUsouDpad;
+    private static DateTime? _comboTvInicio;
+    private static bool _comboTvSegurou;
+    private static DateTime _ultimoTv;
 
-    /// <summary>Trata Mute + ↑/←/→/↓; devolve true enquanto o Mute está segurado (o direcional não vai para o jogo).</summary>
+    private static void ConfirmarAtalho(int ms = 180)
+    {
+        _buzzUntil = DateTime.Now.AddMilliseconds(ms);
+        _forceSend = true;
+        OutputEvent.Set();
+    }
+
+    /// <summary>Trata Mute + ↑/←/→/↓, toque no Mute (áudio) e Share+Options (TV); devolve true enquanto Mute está segurado.</summary>
     private static bool Shortcut(ReadOnlySpan<byte> d)
     {
         bool mute = (d[9] & 0x04) != 0;
         int dpad = d[7] & 0x0F;
+        bool shareOptions = (d[8] & 0x30) == 0x30;   // 0x10 = Create/Share, 0x20 = Options
+
         if (mute && dpad != _lastDpad)
         {
             (Action? act, string txt) = dpad switch
@@ -367,14 +428,58 @@ public static class DualSense
             if (act != null)
             {
                 act();
-                // confirmação: vibração curta; a luz apaga e volta na cor do modo (StartTransition)
-                _buzzUntil = DateTime.Now.AddMilliseconds(180);
-                _forceSend = true;
-                OutputEvent.Set();
+                ConfirmarAtalho(180);
                 Log.Write($"atalho do controle: {txt}");
                 Ui.Run(() => App.Tray?.Balloon("Controle", txt));
             }
         }
+
+        // toque rápido no Mute sem direcional -> próxima saída de som (AudioSel)
+        if (mute)
+        {
+            _muteSegurado = true;
+            if (dpad != 8) _muteUsouDpad = true;
+        }
+        else if (_muteSegurado)
+        {
+            bool usouDpad = _muteUsouDpad;
+            _muteSegurado = false;
+            _muteUsouDpad = false;
+            if (!usouDpad && AudioSel.Cfg.Ativo)
+            {
+                ConfirmarAtalho(180);
+                AudioSel.Ciclo();
+            }
+        }
+
+        // Share + Options: toque = toggle TV; segurar (>= 750 ms) = modo Só TV
+        if (shareOptions)
+        {
+            _comboTvInicio ??= DateTime.Now;
+            if (!_comboTvSegurou && (DateTime.Now - _comboTvInicio.Value).TotalMilliseconds >= 750)
+            {
+                _comboTvSegurou = true;
+                if (RokuTv.Cfg.Ativo && (DateTime.Now - _ultimoTv).TotalSeconds >= 2)
+                {
+                    _ultimoTv = DateTime.Now;
+                    ConfirmarAtalho(380);
+                    RokuTv.SoTv(toggle: true);
+                }
+            }
+        }
+        else if (_comboTvInicio is { } ini)
+        {
+            if (!_comboTvSegurou && (DateTime.Now - ini).TotalMilliseconds >= 40 &&
+                RokuTv.Cfg.Ativo && (DateTime.Now - _ultimoTv).TotalSeconds >= 2)
+            {
+                _ultimoTv = DateTime.Now;
+                ConfirmarAtalho(180);
+                RokuTv.Toggle(desligarTv: true);
+            }
+            _comboTvInicio = null;
+            _comboTvSegurou = false;
+        }
+
         _lastDpad = dpad;
         return mute;
     }
@@ -484,7 +589,9 @@ public static class DualSense
             _forceSend = false;
             // a transição sai até com jogo aberto no nativo; o último quadro (cor cheia) também
             anim = DateTime.Now < _transEnd + TimeSpan.FromMilliseconds(100);
-            if (Efetivo == Modo.DualSense && !anim && !forced)
+            bool buzz = DateTime.Now < _buzzUntil + TimeSpan.FromMilliseconds(40);
+            if (!Cfg.LuzDualsense && !forced && !buzz && !_setupLightbar) continue;
+            if (Efetivo == Modo.DualSense && !anim && !forced && !buzz)
             {
                 // nativo com jogo aberto: luz e LEDs são todos do jogo/Steam. No desktop, reenvia como nos
                 // outros modos, senão a Steam acende o LED de jogador
@@ -523,12 +630,13 @@ public static class DualSense
         // mesmo bloco de dados nos dois; muda só o cabeçalho e, no Bluetooth, o CRC no fim
         var common = new byte[47];
         common[0] = 0x03;                                  // vibração compatível (motores simples)
-        common[1] = 0x01 | 0x04 | 0x10;                    // vale o LED do Mute, a barra de luz e os LEDs de jogador
+        common[1] = (byte)(Cfg.LuzDualsense ? 0x01 | 0x04 | 0x10 : 0x01);   // só LED do Mute se luz estiver com a Steam
         bool buzz = DateTime.Now < _buzzUntil;
         common[2] = buzz ? (byte)0x60 : _rumbleR;          // motor direito (fraco)
         common[3] = buzz ? (byte)0x60 : _rumbleL;          // motor esquerdo (forte)
         common[8] = 0x00;                                  // LED do Mute sempre apagado: o botão é do atalho
-        if (_setupLightbar) { common[38] = 0x02; common[41] = 0x02; _setupLightbar = false; }   // solta a barra do firmware
+        if (Cfg.LuzDualsense && _setupLightbar) { common[38] = 0x02; common[41] = 0x02; _setupLightbar = false; }   // solta a barra do firmware
+        else if (!Cfg.LuzDualsense) _setupLightbar = false;
         common[42] = 0x00;                                 // brilho dos LEDs de jogador: máximo
         common[43] = (byte)(Cfg.LedsJogador ? 0x04 : 0x00);   // só o LED do meio, jogador 1
         var (r, g, b) = _gameColor ?? BaseColor();

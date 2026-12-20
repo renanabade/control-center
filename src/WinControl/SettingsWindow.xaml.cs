@@ -48,7 +48,7 @@ public sealed partial class SettingsWindow : Window
 
     private void Abas_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
-        var pagina = (args.SelectedItem as NavigationViewItem)?.Tag as string switch
+        var pagina = ((args.SelectedItem as NavigationViewItem)?.Tag as string) switch
         {
             "lampada" => typeof(ConfigLampadaPage),
             "cenas" => typeof(ConfigCenasPage),

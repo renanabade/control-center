@@ -53,6 +53,18 @@
                     <ToggleSwitch x:Name="PlayerLeds" HorizontalAlignment="Right" OnContent="" OffContent="" MinWidth="0"
                                   Toggled="PlayerLeds_Toggled" />
                 </Grid>
+                <Grid>
+                    <TextBlock Text="Controlar luz" VerticalAlignment="Center"
+                               ToolTipService.ToolTip="Desligue para deixar a barra de luz com a Steam" />
+                    <ToggleSwitch x:Name="LightControl" HorizontalAlignment="Right" OnContent="" OffContent="" MinWidth="0"
+                                  Toggled="LightControl_Toggled" />
+                </Grid>
+                <Grid>
+                    <TextBlock Text="Modo desktop" VerticalAlignment="Center"
+                               ToolTipService.ToolTip="Fora de jogo, o controle move o mouse e envia teclas" />
+                    <ToggleSwitch x:Name="DesktopMode" HorizontalAlignment="Right" OnContent="" OffContent="" MinWidth="0"
+                                  Toggled="DesktopMode_Toggled" />
+                </Grid>
                 <Viewbox Height="130">
                     <ColorPicker x:Name="ColorWheel" ColorSpectrumShape="Ring" ColorSpectrumComponents="HueSaturation"
                                  IsColorPreviewVisible="False" IsColorSliderVisible="False"

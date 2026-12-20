@@ -14,11 +14,12 @@ public sealed partial class ConfigAparelhosPage : Page
 {
     private bool _preenchendo = true;
     private List<Services.Rotation.Tela> _telas = [];   // "Rotation" sozinho, numa página, é a propriedade de giro do próprio WinUI
+    private List<TelasLigadas.Tela> _telasAtalho = [];
 
     public ConfigAparelhosPage()
     {
         InitializeComponent();
-        foreach (var box in new[] { AtalhoGirar, AtalhoTema })
+        foreach (var box in new[] { AtalhoGirar, AtalhoTema, AtalhoTela })
         {
             box.PreviewKeyDown += GravarAtalho;
             box.GotFocus += (_, _) => Hotkeys.Pausado = true;
@@ -50,8 +51,19 @@ public sealed partial class ConfigAparelhosPage : Page
         Monitores.PlaceholderText = _telas.Count == 1 ? "A única tela conectada" : "Escolha um monitor";
         Sentido.SelectedIndex = Conforto.Inteiro("girar_sentido", 90) == 270 ? 1 : 0;
 
+        // aqui entram também as telas desligadas: é justamente para ligá-las de novo que o atalho existe
+        _telasAtalho = TelasLigadas.Listar();
+        string telaAlvo = Conforto.Texto("tela_alternar");
+        if (telaAlvo.Length > 0 && _telasAtalho.All(t => !t.Id.Equals(telaAlvo, StringComparison.OrdinalIgnoreCase)))
+            _telasAtalho.Add(new(telaAlvo, $"{telaAlvo} (não conectada)", false));
+        TelaAtalho.Items.Clear();
+        foreach (var t in _telasAtalho) TelaAtalho.Items.Add(t.Nome == t.Id ? $"Tela {t.Id}" : $"{t.Nome} ({t.Id})");
+        TelaAtalho.SelectedIndex = _telasAtalho.FindIndex(t => t.Id.Equals(telaAlvo, StringComparison.OrdinalIgnoreCase));
+        TelaAtalho.PlaceholderText = "Escolha uma tela";
+
         AtalhoGirar.Text = Conforto.Texto("atalho_girar");
         AtalhoTema.Text = Conforto.Texto("atalho_tema");
+        AtalhoTela.Text = Conforto.Texto("atalho_tela");
 
         var achados = new List<string>();
         if (Perifericos.MouseOk) achados.Add(Perifericos.NomeMouse);
@@ -82,6 +94,12 @@ public sealed partial class ConfigAparelhosPage : Page
 
     private void GirarAgora_Click(object sender, RoutedEventArgs e) => App.Tray?.RotateNow();
 
+    private void TelaAtalho_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_preenchendo || TelaAtalho.SelectedIndex < 0) return;
+        Conforto.Definir("tela_alternar", _telasAtalho[TelaAtalho.SelectedIndex].Id);
+    }
+
     // ---------------- atalhos ----------------
     private static bool Segurando(VirtualKey k) =>
         InputKeyboardSource.GetKeyStateForCurrentThread(k).HasFlag(CoreVirtualKeyStates.Down);
@@ -103,10 +121,10 @@ public sealed partial class ConfigAparelhosPage : Page
             Avisar(InfoBarSeverity.Warning, "Use a tecla junto com Ctrl, Alt, Shift ou Win: sozinha, ela dispararia enquanto você digita.");
             return;
         }
-        string texto = Hotkeys.Texto(atalho), outro = (string)box.Tag == "atalho_girar" ? "atalho_tema" : "atalho_girar";
-        if (Conforto.Texto(outro).Equals(texto, StringComparison.OrdinalIgnoreCase))
+        string texto = Hotkeys.Texto(atalho);
+        if (Hotkeys.Chaves.Any(c => c != (string)box.Tag && Conforto.Texto(c).Equals(texto, StringComparison.OrdinalIgnoreCase)))
         {
-            Avisar(InfoBarSeverity.Warning, "Esta combinação já está no outro atalho.");
+            Avisar(InfoBarSeverity.Warning, "Esta combinação já está em outro atalho.");
             return;
         }
         box.Text = texto;
@@ -118,7 +136,7 @@ public sealed partial class ConfigAparelhosPage : Page
     {
         string chave = (string)((Button)sender).Tag;
         Conforto.Definir(chave, "");
-        (chave == "atalho_girar" ? AtalhoGirar : AtalhoTema).Text = "";
+        (chave switch { "atalho_girar" => AtalhoGirar, "atalho_tema" => AtalhoTema, _ => AtalhoTela }).Text = "";
     }
 
     // ---------------- periféricos ----------------

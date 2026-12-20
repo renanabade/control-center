@@ -25,6 +25,7 @@ public sealed class Tray : IDisposable
 
         Bus.Changed += () => Ui.Run(Sync);
         Core.RotateFromHotkey = () => RotateNow();
+        Core.ScreenFromHotkey = () => ToggleScreenNow();
         Sync();
     }
 
@@ -89,6 +90,17 @@ public sealed class Tray : IDisposable
         });
     }
 
+    /// <summary>Atalho da tela: liga ou desliga a escolhida e avisa o resultado.</summary>
+    public void ToggleScreenNow() => Task.Run(() => AvisarTela(TelasLigadas.Alternar(), sempre: true));
+
+    // pelo menu, o resultado já se vê na tela; só o atalho e as falhas precisam de aviso
+    private void AvisarTela((bool ok, string desc) r, bool sempre = false)
+    {
+        if (r.ok && !sempre) return;
+        Ui.Run(() => _icon.ShowBalloonTip(1500, "Tela", r.ok ? $"Tela {r.desc}" : r.desc,
+                                          r.ok ? WF.ToolTipIcon.Info : WF.ToolTipIcon.Warning));
+    }
+
     private WF.ToolStripMenuItem Item(string text, Action? click, bool enabled = true, bool? check = null)
     {
         var it = new WF.ToolStripMenuItem(text) { Enabled = enabled };
@@ -137,6 +149,18 @@ public sealed class Tray : IDisposable
         var current = DisplayProjection.Current();
         foreach (var m in new[] { DisplayProjection.Mode.PcScreenOnly, DisplayProjection.Mode.Extend, DisplayProjection.Mode.SecondScreenOnly })
             proj.DropDownItems.Add(Item(DisplayProjection.Label(m), () => { DisplayProjection.Apply(m); Bus.Notify(); }, check: current == m));
+        // com mais de uma tela no cabo, cada uma pode ser ligada e desligada sozinha
+        var telas = TelasLigadas.Listar();
+        if (telas.Count > 1)
+        {
+            proj.DropDownItems.Add(new WF.ToolStripSeparator());
+            string sufixo = Hotkeys.Sufixo("atalho_tela");
+            foreach (var t in telas)
+            {
+                string rotulo = t.Nome + (t.Id.Equals(Conforto.Texto("tela_alternar"), StringComparison.OrdinalIgnoreCase) ? sufixo : "");
+                proj.DropDownItems.Add(Item(rotulo, () => AvisarTela(TelasLigadas.Definir(t.Id, !t.Ligada)), check: t.Ligada));
+            }
+        }
         _menu.Items.Add(proj);
         _menu.Items.Add(Item("Girar monitor" + Hotkeys.Sufixo("atalho_girar"), RotateNow));
 

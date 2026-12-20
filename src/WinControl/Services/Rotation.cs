@@ -51,10 +51,10 @@ public static class Rotation
     }
 
     // \\?\DISPLAY#ABC1234#...: o segundo pedaço identifica o modelo
-    private static string IdDoEdid(string caminho) =>
+    internal static string IdDoEdid(string caminho) =>
         caminho.Split('#') is { Length: > 1 } p ? p[1].ToUpperInvariant() : "";
 
-    private static (string caminho, string nome) TargetDevice(IntPtr paths, int index)
+    internal static (string caminho, string nome) TargetDevice(IntPtr paths, int index)
     {
         const int size = 420;       // DISPLAYCONFIG_TARGET_DEVICE_NAME
         IntPtr req = Marshal.AllocHGlobal(size);

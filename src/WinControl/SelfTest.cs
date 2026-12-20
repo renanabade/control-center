@@ -43,6 +43,7 @@ public static class SelfTest
                 && Hotkeys.Ler("R") == null && Hotkeys.Ler("") == null && Hotkeys.Ler("Ctrl+") == null;
             P($"ATALHOS leitura={atalhosOk} (esperado True)");
             P($"MONITORES {string.Join(", ", Rotation.Listar().Select(t => $"{t.Nome}={t.Id}"))} | escolhido='{Conforto.Texto("monitor_girar")}'");
+            P($"TELAS {string.Join(", ", TelasLigadas.Listar().Select(t => $"{t.Nome}={t.Id}:{(t.Ligada ? "ligada" : "desligada")}"))} | atalho='{Conforto.Texto("tela_alternar")}'");
             P($"PERIFERICOS ids: valido={Perifericos.IdValido("1532:0084:3F", true) && Perifericos.IdValido("320F:5000", false)} recusa={!Perifericos.IdValido("1532:84", true) && !Perifericos.IdValido("xyz", false)} (esperado True True)");
             // nada de chave aqui: só o que dá para colar num pedido de ajuda
             P($"REDE lugares={Rede.Atuais.Count} lampadas={Lamp.Todas.Count} aqui={Lamp.Aqui.Count}");
