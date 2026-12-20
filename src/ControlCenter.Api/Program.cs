@@ -19,6 +19,10 @@ builder.Host.UseWindowsService(o => o.ServiceName = "ControlCenterApi");
 Setup.CarregarConfiguracaoLocal(builder.Configuration, builder.Configuration, builder.Environment.ContentRootPath);
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<BarramentoEventos>();
+builder.Services.AddOptions<OpcoesWebhooks>().BindConfiguration(OpcoesWebhooks.Secao);
+builder.Services.AddHttpClient("webhooks");
+builder.Services.AddHostedService<ServicoWebhooks>();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<TratadorErros>();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>(includeInternalTypes: true);

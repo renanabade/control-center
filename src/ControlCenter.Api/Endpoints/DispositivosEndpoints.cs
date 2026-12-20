@@ -34,6 +34,65 @@ public static class DispositivosEndpoints
         MapTv(api.MapGroup("/dispositivos/tv").WithTags("TV"));
         MapAudio(api.MapGroup("/dispositivos/audio").WithTags("Áudio"));
         MapConsole(api.MapGroup("/dispositivos/console").WithTags("Console"));
+        MapEventos(api);
+    }
+
+    private static void MapEventos(RouteGroupBuilder api)
+    {
+        api.MapGet("/eventos", async (HttpContext http, IPonte p, BarramentoEventos barramento, CancellationToken ct) =>
+        {
+            http.Response.Headers["Content-Type"] = "text/event-stream; charset=utf-8";
+            http.Response.Headers["Cache-Control"] = "no-cache";
+            http.Response.Headers["X-Accel-Buffering"] = "no";
+
+            try
+            {
+                var estado = await p.PedirAsync<EstadoGeral>(ComandosPonte.Estado, null, ct);
+                var json = System.Text.Json.JsonSerializer.Serialize(estado, ProtocoloPonte.Json);
+                await http.Response.WriteAsync($"event: estado\ndata: {json}\n\n", ct);
+            }
+            catch (PonteException)
+            {
+                await http.Response.WriteAsync("event: status\ndata: {\"ponte\":\"indisponivel\"}\n\n", ct);
+            }
+            await http.Response.Body.FlushAsync(ct);
+
+            var (id, reader) = barramento.Inscrever();
+            try
+            {
+                while (!ct.IsCancellationRequested)
+                {
+                    using var keepAlive = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    keepAlive.CancelAfter(TimeSpan.FromSeconds(25));
+                    try
+                    {
+                        if (await reader.WaitToReadAsync(keepAlive.Token))
+                        {
+                            while (reader.TryRead(out var ev))
+                            {
+                                var json = System.Text.Json.JsonSerializer.Serialize(ev, ProtocoloPonte.Json);
+                                await http.Response.WriteAsync($"event: comando\ndata: {json}\n\n", ct);
+                            }
+                            await http.Response.Body.FlushAsync(ct);
+                        }
+                    }
+                    catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                    {
+                        await http.Response.WriteAsync(": ping\n\n", ct);
+                        await http.Response.Body.FlushAsync(ct);
+                    }
+                }
+            }
+            catch (OperationCanceledException) { }
+            finally
+            {
+                barramento.Cancelar(id);
+            }
+        })
+        .DisableRateLimiting()
+        .WithTags("Eventos")
+        .WithName("AssinarEventos")
+        .WithSummary("Stream SSE em tempo real com estado inicial e eventos de comandos executados.");
     }
 
     private static void MapCenas(RouteGroupBuilder g)

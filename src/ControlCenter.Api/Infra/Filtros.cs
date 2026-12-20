@@ -94,7 +94,11 @@ public sealed class FiltroValidacao<T>(IValidator<T> validador) : IEndpointFilte
 }
 
 /// <summary>Grava no histórico todo comando que chegou aos aparelhos, inclusive os que falharam.</summary>
-public sealed class FiltroHistorico(HistoricoDb db, TimeProvider relogio, ILogger<FiltroHistorico> log) : IEndpointFilter
+public sealed class FiltroHistorico(
+    HistoricoDb db,
+    TimeProvider relogio,
+    BarramentoEventos barramento,
+    ILogger<FiltroHistorico> log) : IEndpointFilter
 {
     private const int MaxDados = 2000, MaxErro = 500;
 
@@ -106,6 +110,14 @@ public sealed class FiltroHistorico(HistoricoDb db, TimeProvider relogio, ILogge
             var resultado = await next(ctx);
             int status = (resultado as IStatusCodeHttpResult)?.StatusCode ?? StatusCodes.Status200OK;
             await Gravar(ctx, inicio, status, null);
+            if (status < 400)
+            {
+                var http = ctx.HttpContext;
+                var acao = http.GetEndpoint()?.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName ?? "?";
+                var alvo = http.Request.Path.Value ?? "";
+                var valor = resultado is IValueHttpResult vr ? vr.Value : (resultado is IResult ? null : resultado);
+                barramento.Publicar(new EventoApi("comando", acao, alvo, relogio.GetUtcNow().UtcDateTime, valor));
+            }
             return resultado;
         }
         catch (PonteException e)
