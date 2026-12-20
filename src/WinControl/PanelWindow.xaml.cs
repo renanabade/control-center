@@ -15,7 +15,7 @@ namespace WinControl;
 public sealed partial class PanelWindow : Window
 {
     private const int WidthDip = 640;
-    private const int HeightDip = 410;
+    private const int HeightDip = 468;
     private const int MarginDip = 12;
     private int _alturaExtra;
     private bool _wasActive;
@@ -105,7 +105,8 @@ public sealed partial class PanelWindow : Window
 
     private void Posicionar()
     {
-        var area = DisplayArea.Primary.WorkArea;
+        GetCursorPos(out var pt);
+        var area = DisplayArea.GetFromPoint(new PointInt32(pt.X, pt.Y), DisplayAreaFallback.Primary).WorkArea;
         double scale = GetDpiScale();
         int w = (int)(WidthDip * scale), h = (int)((HeightDip + _alturaExtra) * scale), m = (int)(MarginDip * scale);
         AppWindow.MoveAndResize(new RectInt32(area.X + area.Width - w - m, area.Y + area.Height - h - m, w, h));
@@ -177,6 +178,10 @@ public sealed partial class PanelWindow : Window
         if (GetForegroundWindow() == hwnd) _wasActive = true;
     }
 
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct POINT { public int X, Y; }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT lpPoint);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, IntPtr pid);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
@@ -205,7 +210,7 @@ public sealed partial class PanelWindow : Window
 
     private void MiAutoTheme_Click(object sender, RoutedEventArgs e) => Core.ToggleOption("tema_automatico");
 
-    private void MiEdit_Click(object sender, RoutedEventArgs e) => Process.Start("notepad.exe", AppPaths.Conforto);
+    private void MiEdit_Click(object sender, RoutedEventArgs e) => App.OpenSettings("cenas");
 
     private void MiLog_Click(object sender, RoutedEventArgs e) =>
         Process.Start(new ProcessStartInfo(AppPaths.LogFile) { UseShellExecute = true });

@@ -164,6 +164,35 @@ public sealed class Tray : IDisposable
         _menu.Items.Add(proj);
         _menu.Items.Add(Item("Girar monitor" + Hotkeys.Sufixo("atalho_girar"), RotateNow));
 
+        if (RokuTv.Cfg.Ativo)
+        {
+            var tv = new WF.ToolStripMenuItem("TV e Console");
+            tv.DropDownItems.Add(Item("Ligar / Desligar TV", () => RokuTv.Toggle(), check: RokuTv.AtivaNoWindows));
+            tv.DropDownItems.Add(Item("Modo Só TV", () => RokuTv.SoTv(toggle: true), check: RokuTv.EmModoSoTv));
+            tv.DropDownItems.Add(new WF.ToolStripSeparator());
+            tv.DropDownItems.Add(Item("Xbox na TV", () => ModoConsole.Abrir("xbox", soTv: true), check: ModoConsole.Atual == "xbox"));
+            tv.DropDownItems.Add(Item("Steam Big Picture na TV", () => ModoConsole.Abrir("steam", soTv: true), check: ModoConsole.Atual == "steam"));
+            tv.DropDownItems.Add(Item("Trocar Xbox ↔ Steam", () => ModoConsole.Alternar(soTv: true)));
+            tv.DropDownItems.Add(new WF.ToolStripSeparator());
+            tv.DropDownItems.Add(Item("Sair do modo console", () => ModoConsole.Sair(restaurarTelas: true)));
+            _menu.Items.Add(tv);
+        }
+
+        if (AudioSel.Cfg.Ativo)
+        {
+            var audio = new WF.ToolStripMenuItem("Áudio");
+            var atual = AudioSel.SaidaAtual();
+            foreach (var nome in AudioSel.ListarNomes())
+            {
+                var n = nome;
+                audio.DropDownItems.Add(Item(n, () => { AudioSel.AtivarPorNome(n); Bus.Notify(); },
+                    check: string.Equals(atual, n, StringComparison.OrdinalIgnoreCase)));
+            }
+            audio.DropDownItems.Add(new WF.ToolStripSeparator());
+            audio.DropDownItems.Add(Item("Próxima saída" + Hotkeys.Sufixo("atalho_audio"), AudioSel.Ciclo));
+            _menu.Items.Add(audio);
+        }
+
         var pad = new WF.ToolStripMenuItem($"Controle: {DualSense.Status()}");
         pad.DropDownItems.Add(Item("Automático por jogo", () => DualSense.SetAutomatico(!DualSense.Cfg.Automatico), check: DualSense.Cfg.Automatico));
         foreach (var m in Enum.GetValues<DualSense.Modo>())
@@ -191,7 +220,7 @@ public sealed class Tray : IDisposable
         _menu.Items.Add(new WF.ToolStripSeparator());
         _menu.Items.Add(Item("Configurações", () => Ui.Run(() => App.OpenSettings())));
         _menu.Items.Add(Item("Iniciar com o Windows", Core.ToggleAutostart, check: Core.AutostartEnabled()));
-        _menu.Items.Add(Item("Editar cenas e agenda", () => Process.Start("notepad.exe", AppPaths.Conforto)));
+        _menu.Items.Add(Item("Editar cenas e agenda", () => Ui.Run(() => App.OpenSettings("cenas"))));
         _menu.Items.Add(Item("Abrir pasta de configuração", () => Process.Start("explorer.exe", AppPaths.Dir)));
         _menu.Items.Add(Item("Abrir log", () => Process.Start(new ProcessStartInfo(AppPaths.LogFile) { UseShellExecute = true })));
         _menu.Items.Add(new WF.ToolStripSeparator());

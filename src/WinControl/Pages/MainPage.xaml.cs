@@ -53,6 +53,24 @@ public sealed partial class MainPage : Page
             };
             LampLine.Text = $"{(Lamp.Aqui.Count > 1 ? "Lâmpadas" : "Lâmpada")} · {Ui.LampStatus()}";
             LampCaption.Text = Lamp.Aqui.Count > 1 ? "Lâmpadas" : "Lâmpada";
+            TvTile.Visibility = RokuTv.Cfg.Ativo ? Visibility.Visible : Visibility.Collapsed;
+            if (RokuTv.Cfg.Ativo)
+            {
+                TvToggle.IsChecked = RokuTv.AtivaNoWindows;
+                TvCaption.Text = ModoConsole.Atual switch
+                {
+                    "xbox" => "TV (Xbox)",
+                    "steam" => "TV (Steam)",
+                    _ => RokuTv.EmModoSoTv ? "Só TV" : "TV",
+                };
+            }
+            AudioTile.Visibility = AudioSel.Cfg.Ativo ? Visibility.Visible : Visibility.Collapsed;
+            if (AudioSel.Cfg.Ativo)
+            {
+                var atual = AudioSel.SaidaAtual();
+                AudioCaption.Text = string.IsNullOrWhiteSpace(atual) ? "Áudio" : atual;
+                ToolTipService.SetToolTip(AudioTile, "Alternar saída de áudio" + Hotkeys.Sufixo("atalho_audio"));
+            }
             PerifericosTile.Visibility = Perifericos.AlgumEncontrado ? Visibility.Visible : Visibility.Collapsed;
             ToolTipService.SetToolTip(GirarTile, "Girar o monitor" + Hotkeys.Sufixo("atalho_girar"));
             ToolTipService.SetToolTip(ThemeTile, "Tema escuro" + Hotkeys.Sufixo("atalho_tema"));
@@ -133,13 +151,27 @@ public sealed partial class MainPage : Page
     private void BuildSliders()
     {
         var mons = Screens.Monitors;
-        string sig = "lamp|" + string.Join("|", mons.Select(m => $"{m.Key}:{m.Name}:{m.Ok}"));
+        bool temLamp = Lamp.Todas.Count > 0;
+        string sig = $"{(temLamp ? "lamp" : "nolamp")}|" + string.Join("|", mons.Select(m => $"{m.Key}:{m.Name}:{m.Ok}"));
         if (sig != _slidersSig)
         {
             _slidersSig = sig;
             Sliders.Children.Clear();
             _rows.Clear();
-            AddRow("lamp", "Lâmpada", "", enabled: true, v => Core.SetLampBrightness(v), min: 1);
+            if (temLamp)
+            {
+                AddRow("lamp", "Lâmpada", "", enabled: true, v => Core.SetLampBrightness(v), min: 1);
+            }
+            else
+            {
+                var cfgBtn = new HyperlinkButton
+                {
+                    Content = "Configurar lâmpada →",
+                    Padding = new Thickness(0, 2, 0, 2),
+                };
+                cfgBtn.Click += (_, _) => App.OpenSettings("lampada");
+                Sliders.Children.Add(cfgBtn);
+            }
             foreach (var m in mons)
             {
                 string key = m.Key;
@@ -147,8 +179,11 @@ public sealed partial class MainPage : Page
                        m.Ok, v => Core.SetScreenBrightness(v, key));
             }
         }
-        var c = Lamp.Cur;
-        SetRow("lamp", c.B, c.On && c.Online);
+        if (temLamp)
+        {
+            var c = Lamp.Cur;
+            SetRow("lamp", c.B, c.On && c.Online);
+        }
         foreach (var m in mons) SetRow(m.Key, m.Value ?? 0, m.Ok);
     }
 
@@ -206,4 +241,40 @@ public sealed partial class MainPage : Page
     private void AgendaTile_Click(object sender, RoutedEventArgs e) => Core.ToggleOption("agenda_ativa");
 
     private void JoinTile_Click(object sender, RoutedEventArgs e) => Core.ToggleOption("telas_juntas");
+
+    private void TvToggle_Click(object sender, RoutedEventArgs e)
+    {
+        RokuTv.Toggle();
+        Refresh();
+    }
+
+    private void TvSoTv_Click(object sender, RoutedEventArgs e) => RokuTv.SoTv(toggle: true);
+
+    private void ConsoleXbox_Click(object sender, RoutedEventArgs e) => Task.Run(() => ModoConsole.Abrir("xbox", soTv: true));
+
+    private void ConsoleSteam_Click(object sender, RoutedEventArgs e) => Task.Run(() => ModoConsole.Abrir("steam", soTv: true));
+
+    private void ConsoleAlternar_Click(object sender, RoutedEventArgs e) => Task.Run(() => ModoConsole.Alternar(soTv: true));
+
+    private void ConsoleSair_Click(object sender, RoutedEventArgs e) => Task.Run(() => ModoConsole.Sair(restaurarTelas: true));
+
+    private void AudioCiclo_Click(object sender, RoutedEventArgs e) => AudioSel.Ciclo();
+
+    private void AudioMenu_Opening(object sender, object e)
+    {
+        AudioMenu.Items.Clear();
+        var atual = AudioSel.SaidaAtual();
+        foreach (var nome in AudioSel.ListarNomes())
+        {
+            var n = nome;
+            var it = new RadioMenuFlyoutItem
+            {
+                Text = n,
+                GroupName = "audio",
+                IsChecked = string.Equals(atual, n, StringComparison.OrdinalIgnoreCase),
+            };
+            it.Click += (_, _) => Task.Run(() => { AudioSel.AtivarPorNome(n); Bus.Notify(); });
+            AudioMenu.Items.Add(it);
+        }
+    }
 }

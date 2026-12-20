@@ -44,6 +44,7 @@ public partial class App : Application
         }
 
         Ui.Queue = DispatcherQueue.GetForCurrentThread();
+        Core.PanelFromHotkey = () => Ui.Run(() => OpenPanel().TogglePanel());
         Core.Start();
         Tray = new Tray(() => OpenPanel().TogglePanel(), Quit);
 

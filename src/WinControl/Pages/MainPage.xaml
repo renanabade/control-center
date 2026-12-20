@@ -22,6 +22,7 @@
                     <RowDefinition />
                     <RowDefinition />
                     <RowDefinition />
+                    <RowDefinition />
                 </Grid.RowDefinitions>
 
                 <!-- Lâmpada: clicar liga/desliga, a seta abre a página completa -->
@@ -101,8 +102,60 @@
                     <TextBlock x:Name="PadCaption" Text="Controle" Style="{StaticResource TileCaptionStyle}" />
                 </StackPanel>
 
+                <!-- TV / Modo Console -->
+                <StackPanel x:Name="TvTile" Grid.Row="2" Grid.Column="1" Spacing="6" Visibility="Collapsed">
+                    <Grid ColumnSpacing="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ToggleButton x:Name="TvToggle" Style="{StaticResource TileToggleStyle}" CornerRadius="4,0,0,4"
+                                      Click="TvToggle_Click" ToolTipService.ToolTip="Ligar ou desligar a TV">
+                            <FontIcon Glyph="&#xE7F4;" FontSize="16" />
+                        </ToggleButton>
+                        <Button Grid.Column="1" Style="{StaticResource TileChevronStyle}"
+                                ToolTipService.ToolTip="Modo Só TV e Console">
+                            <FontIcon Glyph="&#xE76C;" FontSize="12" />
+                            <Button.Flyout>
+                                <MenuFlyout>
+                                    <MenuFlyoutItem Text="Modo Só TV" Click="TvSoTv_Click" />
+                                    <MenuFlyoutSeparator />
+                                    <MenuFlyoutItem Text="Xbox na TV" Click="ConsoleXbox_Click" />
+                                    <MenuFlyoutItem Text="Steam Big Picture na TV" Click="ConsoleSteam_Click" />
+                                    <MenuFlyoutItem Text="Trocar Xbox ↔ Steam" Click="ConsoleAlternar_Click" />
+                                    <MenuFlyoutSeparator />
+                                    <MenuFlyoutItem Text="Sair do modo console" Click="ConsoleSair_Click" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                    <TextBlock x:Name="TvCaption" Text="TV" Style="{StaticResource TileCaptionStyle}" />
+                </StackPanel>
+
+                <!-- Áudio: clique cicla, seta escolhe a saída -->
+                <StackPanel x:Name="AudioTile" Grid.Row="2" Grid.Column="2" Spacing="6" Visibility="Collapsed">
+                    <Grid ColumnSpacing="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button Style="{StaticResource TileButtonStyle}" CornerRadius="4,0,0,4"
+                                Click="AudioCiclo_Click" ToolTipService.ToolTip="Alternar saída de áudio">
+                            <FontIcon Glyph="&#xE767;" FontSize="16" />
+                        </Button>
+                        <Button Grid.Column="1" Style="{StaticResource TileChevronStyle}"
+                                ToolTipService.ToolTip="Escolher saída de áudio">
+                            <FontIcon Glyph="&#xE76C;" FontSize="12" />
+                            <Button.Flyout>
+                                <MenuFlyout x:Name="AudioMenu" Opening="AudioMenu_Opening" />
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                    <TextBlock x:Name="AudioCaption" Text="Áudio" Style="{StaticResource TileCaptionStyle}" />
+                </StackPanel>
+
                 <!-- Periféricos: luz do mouse e do teclado -->
-                <StackPanel x:Name="PerifericosTile" Grid.Row="2" Grid.Column="1" Spacing="6" Visibility="Collapsed">
+                <StackPanel x:Name="PerifericosTile" Grid.Row="3" Grid.Column="0" Spacing="6" Visibility="Collapsed">
                     <Button Style="{StaticResource TileButtonStyle}" Click="OpenPerifericos_Click"
                             ToolTipService.ToolTip="Luz do mouse e do teclado">
                         <FontIcon Glyph="&#xE765;" FontSize="16" />

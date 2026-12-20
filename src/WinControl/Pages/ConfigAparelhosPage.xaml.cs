@@ -19,7 +19,7 @@ public sealed partial class ConfigAparelhosPage : Page
     public ConfigAparelhosPage()
     {
         InitializeComponent();
-        foreach (var box in new[] { AtalhoGirar, AtalhoTema, AtalhoTela })
+        foreach (var box in new[] { AtalhoGirar, AtalhoTema, AtalhoTela, AtalhoPainel, AtalhoAudio })
         {
             box.PreviewKeyDown += GravarAtalho;
             box.GotFocus += (_, _) => Hotkeys.Pausado = true;
@@ -64,6 +64,8 @@ public sealed partial class ConfigAparelhosPage : Page
         AtalhoGirar.Text = Conforto.Texto("atalho_girar");
         AtalhoTema.Text = Conforto.Texto("atalho_tema");
         AtalhoTela.Text = Conforto.Texto("atalho_tela");
+        AtalhoPainel.Text = Conforto.Texto("atalho_painel");
+        AtalhoAudio.Text = Conforto.Texto("atalho_audio");
 
         var achados = new List<string>();
         if (Perifericos.MouseOk) achados.Add(Perifericos.NomeMouse);
@@ -136,7 +138,14 @@ public sealed partial class ConfigAparelhosPage : Page
     {
         string chave = (string)((Button)sender).Tag;
         Conforto.Definir(chave, "");
-        (chave switch { "atalho_girar" => AtalhoGirar, "atalho_tema" => AtalhoTema, _ => AtalhoTela }).Text = "";
+        (chave switch
+        {
+            "atalho_girar" => AtalhoGirar,
+            "atalho_tema" => AtalhoTema,
+            "atalho_painel" => AtalhoPainel,
+            "atalho_audio" => AtalhoAudio,
+            _ => AtalhoTela,
+        }).Text = "";
     }
 
     // ---------------- periféricos ----------------
