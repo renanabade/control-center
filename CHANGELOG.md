@@ -21,10 +21,12 @@ Os pacotes estão em [Releases](https://github.com/renanabade/control-center/rel
 - **UX do painel:** abre no monitor onde está o cursor (`DisplayArea.GetFromPoint`), atalho global `atalho_painel`,
   link `Configurar lâmpada →` quando nenhuma lâmpada está configurada, e `Editar cenas e agenda` abrindo a aba de
   Configurações em vez do Bloco de Notas.
-- **API REST:** novos endpoints `/api/v1/dispositivos/tv`, `/api/v1/dispositivos/audio` e `/api/v1/dispositivos/console`,
-  suporte a **`Idempotency-Key`** persistido em SQLite (migration EF Core `Idempotencia`) e
-  [ADR-001](docs/adr/001-arquitetura-alexa-debian.md) documentando a arquitetura Alexa + Debian 24/7.
-- **Correções:** resolvido warning `CS8848` em `SettingsWindow.xaml.cs`.
+- **API REST:** novos endpoints `/api/v1/dispositivos/tv`, `/api/v1/dispositivos/audio`, `/api/v1/dispositivos/console`,
+  **SSE em tempo real** (`GET /api/v1/eventos`), **Webhooks assinados** (`HMAC-SHA256` com retry/backoff via `Channel<T>`),
+  suporte a **`Idempotency-Key`** persistido em SQLite (migration EF Core `Idempotencia`), adapter zero-dependência para
+  Alexa Skill (`tools/alexa-adapter/server.mjs`), [guia final](docs/guia-final-alexa-debian.md) e
+  [ADR-001](docs/adr/001-arquitetura-alexa-debian.md).
+- **Correções:** resolvido warning `CS8848` em `SettingsWindow.xaml.cs` e atualizado `Microsoft.Bcl.Cryptography` (`NU1903`).
 
 ## 1.1.0 (2026-11-04)
 

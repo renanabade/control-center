@@ -102,6 +102,7 @@ curl -X POST http://PC:5080/api/v1/cenas/Noite/aplicar -H "Authorization: Bearer
 | `GET /dispositivos/audio` | Saída de áudio atual e lista de saídas configuradas. |
 | `PUT /dispositivos/audio` | `{"saida": "Echo Dot"}` ou `{"proxima": true}` (não enviar ambos). |
 | `POST /dispositivos/console` | `{"launcher": "xbox"|"steam"|"alternar"|"sair", "soTv": true}`. |
+| `GET /eventos` | Stream **SSE** (`text/event-stream`) com estado inicial e eventos em tempo real de comandos. |
 | `GET /historico` | Comandos executados. Parâmetros: `pagina`, `tamanhoPagina` (até 100), `acao`, `sucesso`, `de`, `ate`. |
 
 Fora de `/api/v1`, e sem token: `/health` (o processo responde) e `/health/pronto` (banco e app da bandeja).
@@ -117,6 +118,9 @@ Fora de `/api/v1`, e sem token: `/health` (o processo responde) e `/health/pront
 - **Idempotência opcional (`Idempotency-Key`):** comandos aceitam o header `Idempotency-Key` (até 128 caracteres),
   persistido no próprio SQLite por 24 horas. Em caso de retry com a mesma chave, usuário, método e caminho, a API devolve
   a resposta original com `Idempotency-Replayed: true` sem reexecutar o hardware nem duplicar o registro no histórico.
+- **Tempo real (SSE) e Webhooks assinados:** `GET /api/v1/eventos` publica eventos via Server-Sent Events, e destinos
+  configurados em `Webhooks:Destinos` recebem `POST` assinado com `X-ControlCenter-Signature: sha256=<hmac>` e retry.
+  Veja o [guia de Alexa, Debian e Webhooks](guia-final-alexa-debian.md).
 
 ### Erros
 

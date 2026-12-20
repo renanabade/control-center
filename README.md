@@ -113,6 +113,7 @@ O que falta melhorar ou testar com o aparelho na mão está nas
 - [docs/problemas.md](docs/problemas.md): solução de problemas.
 - [docs/arquitetura.md](docs/arquitetura.md): como o código está organizado e como testar.
 - [docs/adr/001-arquitetura-alexa-debian.md](docs/adr/001-arquitetura-alexa-debian.md): decisão de arquitetura em duas camadas (Alexa + Debian 24/7 vs. API Windows na LAN).
+- [docs/guia-final-alexa-debian.md](docs/guia-final-alexa-debian.md): passo a passo para ativar a API no Windows, subir o `tools/alexa-adapter` no Debian, configurar Alexa/Cloudflare Tunnel, Webhooks e checklist final.
 - [docs/desempenho.md](docs/desempenho.md): o que deixa o app leve, medições e pendências.
 
 ## Onde ficam os dados
@@ -134,7 +135,7 @@ O menu da bandeja tem **Abrir pasta de configuração** e **Abrir log**.
 | Parte | Tecnologias |
 |---|---|
 | App da bandeja | C#, .NET 10, WinUI 3 (Windows App SDK), HidSharp, ViGEm Client, CoreAudio COM, Roku ECP |
-| API opcional | ASP.NET Core (minimal APIs), JWT, FluentValidation, EF Core com SQLite (histórico + `Idempotency-Key`), OpenAPI e Swagger, health checks, serviço do Windows, named pipes |
+- **API opcional** | ASP.NET Core (minimal APIs), JWT, FluentValidation, EF Core com SQLite (histórico + `Idempotency-Key`), SSE (`/api/v1/eventos`), Webhooks (`HMAC-SHA256`), OpenAPI e Swagger, health checks, serviço do Windows, named pipes |
 | Testes e entrega | xUnit, WebApplicationFactory, Docker, GitHub Actions |
 | Ferramenta das lâmpadas | Python, para buscar as chaves na conta do Smart Life |
 
