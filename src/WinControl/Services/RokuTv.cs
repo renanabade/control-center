@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 
@@ -397,4 +398,207 @@ public static class RokuTv
         }
         catch { }
     }
+
+    // ---------------- mover janela ativa para a TV ----------------
+    public static void MoverJanelaAtivaParaTv()
+    {
+        try
+        {
+            var hwnd = GetForegroundWindow();
+            if (hwnd == IntPtr.Zero) return;
+
+            var cls = new StringBuilder(64);
+            GetClassNameW(hwnd, cls, cls.Capacity);
+            string classe = cls.ToString();
+            if (classe is "Shell_TrayWnd" or "SecondaryTrayWnd" or "Progman" or "WorkerW")
+            {
+                Log.Write($"TV: ignorando janela do shell ({classe})");
+                return;
+            }
+
+            if (!TentarObterRetanguloTv(out var tvMon, out var tvWork))
+            {
+                Log.Write("TV: monitor da TV não está ativo para mover janela");
+                Ui.Run(() => App.Tray?.Balloon("TV", "Ligue a TV antes de puxar a janela"));
+                return;
+            }
+
+            bool minimizada = IsIconic(hwnd);
+            bool maximizada = IsZoomed(hwnd);
+            if (minimizada)
+            {
+                ShowWindow(hwnd, SwRestore);
+                Thread.Sleep(50);
+            }
+
+            GetWindowRect(hwnd, out var wr);
+            int curW = wr.Right - wr.Left;
+            int curH = wr.Bottom - wr.Top;
+
+            var hMonCur = MonitorFromWindow(hwnd, MonitorDefaultToNearest);
+            bool semBordasCheia = false;
+            if (hMonCur != IntPtr.Zero)
+            {
+                var miCur = new MONITORINFOEX { cbSize = Marshal.SizeOf<MONITORINFOEX>() };
+                if (GetMonitorInfoW(hMonCur, ref miCur))
+                {
+                    int monW = miCur.rcMonitor.Right - miCur.rcMonitor.Left;
+                    int monH = miCur.rcMonitor.Bottom - miCur.rcMonitor.Top;
+                    semBordasCheia = !maximizada && curW >= monW - 4 && curH >= monH - 4;
+                }
+            }
+
+            if (maximizada) ShowWindow(hwnd, SwRestore);
+
+            if (semBordasCheia)
+            {
+                int w = tvMon.Right - tvMon.Left;
+                int h = tvMon.Bottom - tvMon.Top;
+                SetWindowPos(hwnd, IntPtr.Zero, tvMon.Left, tvMon.Top, w, h, SwpNoZOrder | SwpShowWindow);
+            }
+            else
+            {
+                int workW = tvWork.Right - tvWork.Left;
+                int workH = tvWork.Bottom - tvWork.Top;
+                int w = curW > 0 ? Math.Min(curW, workW) : workW;
+                int h = curH > 0 ? Math.Min(curH, workH) : workH;
+                int x = tvWork.Left + Math.Max(0, (workW - w) / 2);
+                int y = tvWork.Top + Math.Max(0, (workH - h) / 2);
+                SetWindowPos(hwnd, IntPtr.Zero, x, y, w, h, SwpNoZOrder | SwpShowWindow);
+                if (maximizada) ShowWindow(hwnd, SwMaximize);
+            }
+
+            SetForegroundWindow(hwnd);
+            Log.Write("TV: janela movida para a TV");
+            Ui.Run(() => App.Tray?.Balloon("TV", "Janela movida para a TV"));
+        }
+        catch (Exception e)
+        {
+            Log.Write($"TV: erro ao mover janela para a TV: {e.Message}");
+        }
+    }
+
+    private static bool TentarObterRetanguloTv(out RECT tvMon, out RECT tvWork)
+    {
+        tvMon = default;
+        tvWork = default;
+        string? gdiName = ObterGdiNameDaTv();
+        var monitores = new List<(string dev, RECT mon, RECT work)>();
+        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr hMon, IntPtr _, ref RECT _, IntPtr _) =>
+        {
+            var mi = new MONITORINFOEX { cbSize = Marshal.SizeOf<MONITORINFOEX>() };
+            if (GetMonitorInfoW(hMon, ref mi))
+                monitores.Add((mi.szDevice, mi.rcMonitor, mi.rcWork));
+            return true;
+        }, IntPtr.Zero);
+
+        if (monitores.Count == 0) return false;
+        if (!string.IsNullOrEmpty(gdiName))
+        {
+            var achado = monitores.FirstOrDefault(m => string.Equals(m.dev, gdiName, StringComparison.OrdinalIgnoreCase));
+            if (achado.dev != null)
+            {
+                tvMon = achado.mon;
+                tvWork = achado.work;
+                return true;
+            }
+        }
+        if (monitores.Count == 1)
+        {
+            tvMon = monitores[0].mon;
+            tvWork = monitores[0].work;
+            return true;
+        }
+        return false;
+    }
+
+    private static string? ObterGdiNameDaTv()
+    {
+        if (string.IsNullOrWhiteSpace(Cfg.Tela)) return null;
+        if (GetDisplayConfigBufferSizes(QdcOnlyActivePaths, out uint np, out uint nm) != 0) return null;
+        IntPtr paths = Marshal.AllocHGlobal((int)Math.Max(1, np) * 72);
+        IntPtr modes = Marshal.AllocHGlobal((int)Math.Max(1, nm) * 64);
+        try
+        {
+            if (QueryDisplayConfig(QdcOnlyActivePaths, ref np, paths, ref nm, modes, IntPtr.Zero) != 0) return null;
+            for (int i = 0; i < np; i++)
+            {
+                var (caminho, nome) = Rotation.TargetDevice(paths, i);
+                string id = Rotation.IdDoEdid(caminho);
+                bool bate = id.Equals(Cfg.Tela, StringComparison.OrdinalIgnoreCase) ||
+                            nome.Contains(Cfg.Tela, StringComparison.OrdinalIgnoreCase);
+                if (!bate) continue;
+
+                var src = new DisplayConfigSourceDeviceName
+                {
+                    type = 1,
+                    size = Marshal.SizeOf<DisplayConfigSourceDeviceName>(),
+                    adapterId = Marshal.ReadInt64(paths, i * 72),
+                    id = (uint)Marshal.ReadInt32(paths, i * 72 + 8),
+                };
+                IntPtr pSrc = Marshal.AllocHGlobal(src.size);
+                try
+                {
+                    Marshal.StructureToPtr(src, pSrc, false);
+                    if (DisplayConfigGetDeviceInfo(pSrc) == 0)
+                    {
+                        src = Marshal.PtrToStructure<DisplayConfigSourceDeviceName>(pSrc);
+                        return src.viewGdiDeviceName;
+                    }
+                }
+                finally { Marshal.FreeHGlobal(pSrc); }
+            }
+            return null;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(paths);
+            Marshal.FreeHGlobal(modes);
+        }
+    }
+
+    private const uint QdcOnlyActivePaths = 2;
+    private const int SwRestore = 9, SwMaximize = 3;
+    private const uint SwpNoZOrder = 0x0004, SwpShowWindow = 0x0040;
+    private const uint MonitorDefaultToNearest = 2;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT { public int Left, Top, Right, Bottom; }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct MONITORINFOEX
+    {
+        public int cbSize;
+        public RECT rcMonitor;
+        public RECT rcWork;
+        public uint dwFlags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string szDevice;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct DisplayConfigSourceDeviceName
+    {
+        public int type;
+        public int size;
+        public long adapterId;
+        public uint id;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string viewGdiDeviceName;
+    }
+
+    private delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdcMonitor, ref RECT lprcMonitor, IntPtr dwData);
+
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassNameW(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hWnd);
+    [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr hWnd);
+    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfoW(IntPtr hMonitor, ref MONITORINFOEX lpmi);
+    [DllImport("user32.dll")] private static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr lprcClip, MonitorEnumProc lpfnEnum, IntPtr dwData);
+    [DllImport("user32.dll")] private static extern int GetDisplayConfigBufferSizes(uint f, out uint np, out uint nm);
+    [DllImport("user32.dll")] private static extern int QueryDisplayConfig(uint f, ref uint np, IntPtr paths, ref uint nm, IntPtr modes, IntPtr topo);
+    [DllImport("user32.dll")] private static extern int DisplayConfigGetDeviceInfo(IntPtr req);
 }

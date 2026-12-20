@@ -227,6 +227,33 @@ internal sealed class DualSenseDesktop
         SendInput((uint)arr.Length, arr, Marshal.SizeOf<INPUT>());
     }
 
+    // ---------------- Atalhos globais do controle (Alt+Tab) ----------------
+    private const ushort VkMenu = 0x12;   // Alt
+    private const ushort VkShift = 0x10;
+    private const ushort VkTab = 0x09;
+
+    public static void AltTabIniciar(bool voltar = false)
+    {
+        var seq = new List<INPUT>(4) { KeyEvent(VkMenu, true) };
+        if (voltar) seq.Add(KeyEvent(VkShift, true));
+        seq.Add(KeyEvent(VkTab, true));
+        seq.Add(KeyEvent(VkTab, false));
+        if (voltar) seq.Add(KeyEvent(VkShift, false));
+        Enviar(seq);
+    }
+
+    public static void AltTabPasso(bool voltar = false)
+    {
+        var seq = new List<INPUT>(4);
+        if (voltar) seq.Add(KeyEvent(VkShift, true));
+        seq.Add(KeyEvent(VkTab, true));
+        seq.Add(KeyEvent(VkTab, false));
+        if (voltar) seq.Add(KeyEvent(VkShift, false));
+        Enviar(seq);
+    }
+
+    public static void AltTabFinalizar() => Enviar([KeyEvent(VkMenu, false)]);
+
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
