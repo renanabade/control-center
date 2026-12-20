@@ -39,6 +39,12 @@
                             <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
                                        Text="• Mute + Setas: troca emulação (nativo / Xbox 360 / PS4)" />
                             <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Text="• Mute + R1 / L1: Alt+Tab (solte Mute para confirmar)" />
+                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Text="• Mute + △: puxar janela/jogo ativo para a TV" />
+                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Text="• Mute + □: alternar Xbox ↔ Steam Big Picture na TV" />
+                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
                                        Text="• Modo desktop: L2 deixa o mouse preciso, △ abre teclado virtual" />
                         </StackPanel>
                     </Flyout>
