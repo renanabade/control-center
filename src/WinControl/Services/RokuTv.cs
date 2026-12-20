@@ -145,14 +145,10 @@ public static class RokuTv
 
         var outrasLigadas = telas.Where(t => t.Id != tv.Id && t.Ligada).ToList();
         // garante TV ligada antes de desligar as outras (nunca deixa o PC sem nenhuma tela)
-        if (!tv.Ligada)
+        bool precisouLigar = !tv.Ligada;
+        if (precisouLigar)
         {
             Ligar(soTela: false);
-        }
-        else
-        {
-            if (!string.IsNullOrWhiteSpace(Cfg.HdmiPc)) PostEcp($"/launch/{Cfg.HdmiPc}");
-            if (!string.IsNullOrWhiteSpace(Cfg.AudioTv)) AudioSel.AtivarPorNome(Cfg.AudioTv);
         }
 
         if (outrasLigadas.Count > 0)
@@ -161,6 +157,13 @@ public static class RokuTv
             foreach (var outra in outrasLigadas) TelasLigadas.Definir(outra.Id, false);
         }
         Bus.Notify();
+
+        // troca de entrada e áudio (Bluetooth SSH) rodam fora do lock para não travar a troca de telas
+        if (!precisouLigar)
+        {
+            if (!string.IsNullOrWhiteSpace(Cfg.HdmiPc)) _ = Task.Run(() => PostEcp($"/launch/{Cfg.HdmiPc}"));
+            if (!string.IsNullOrWhiteSpace(Cfg.AudioTv)) _ = Task.Run(() => AudioSel.AtivarPorNome(Cfg.AudioTv));
+        }
     }
 
     /// <summary>Restaura as telas que foram desligadas ao entrar no modo Só TV.</summary>
@@ -206,7 +209,7 @@ public static class RokuTv
             Log.Write($"TV: ligar tela -> {ok} ({desc})");
         }
         if (!soTela && !string.IsNullOrWhiteSpace(Cfg.AudioTv))
-            AudioSel.AtivarPorNome(Cfg.AudioTv);
+            _ = Task.Run(() => AudioSel.AtivarPorNome(Cfg.AudioTv));
         if (!soTela) Ui.Run(() => App.Tray?.Balloon("TV", "TV ligada no HDMI do PC"));
         return ok;
     }
@@ -229,7 +232,7 @@ public static class RokuTv
         {
             if (powerOff) PostEcp("/keypress/PowerOff");
             else if (!string.IsNullOrWhiteSpace(Cfg.HdmiOutro)) PostEcp($"/launch/{Cfg.HdmiOutro}");
-            AudioSel.RestaurarAnterior();
+            _ = Task.Run(AudioSel.RestaurarAnterior);
             Ui.Run(() => App.Tray?.Balloon("TV", powerOff ? "TV desligada" : "TV fora do HDMI do PC"));
         }
     }
