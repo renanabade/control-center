@@ -35,7 +35,7 @@
                             <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
                                        Text="• Share + Options (segurar): modo Só TV" />
                             <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
-                                       Text="• Mute (toque): próxima saída de áudio" />
+                                       Text="• Mute (toque duplo): próxima saída de áudio" />
                             <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
                                        Text="• Mute + Setas: troca emulação (nativo / Xbox 360 / PS4)" />
                             <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"

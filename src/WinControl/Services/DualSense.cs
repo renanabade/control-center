@@ -399,6 +399,7 @@ public static class DualSense
     private static DateTime _buzzUntil;
     private static bool _muteSegurado;
     private static bool _muteUsouCombo;
+    private static DateTime _ultimoMuteTap = DateTime.MinValue;
     private static bool _altTabAtivo;
     private static bool _lastR1, _lastL1, _lastTri, _lastQuad;
     private static DateTime? _comboTvInicio;
@@ -493,8 +494,21 @@ public static class DualSense
             LiberarAltTab();
             if (!usouCombo && AudioSel.Cfg.Ativo)
             {
-                ConfirmarAtalho(180);
-                AudioSel.Ciclo();
+                var agora = DateTime.UtcNow;
+                if ((agora - _ultimoMuteTap).TotalMilliseconds <= 450)
+                {
+                    _ultimoMuteTap = DateTime.MinValue;
+                    ConfirmarAtalho(180);
+                    AudioSel.Ciclo();
+                }
+                else
+                {
+                    _ultimoMuteTap = agora;
+                }
+            }
+            else
+            {
+                _ultimoMuteTap = DateTime.MinValue;
             }
         }
 
