@@ -97,6 +97,11 @@ curl -X POST http://PC:5080/api/v1/cenas/Noite/aplicar -H "Authorization: Bearer
 | `PUT /aparencia/luz-noturna` | `{"ligada": true}` |
 | `GET /dispositivos/dualsense` | Conexão, bateria, luz e modo. |
 | `PATCH /dispositivos/dualsense` | `{"cor": "#FF0000", "intensidade": 60, "modo": "xbox360", "automatico": false}` |
+| `GET /dispositivos/tv` | Estado da integração com a TV Roku (`telaLigada`, `modoSoTv`, `launcherAtivo`). |
+| `PUT /dispositivos/tv` | `{"ligada": true, "soTv": true}` (liga/desliga TV e modo Só TV). |
+| `GET /dispositivos/audio` | Saída de áudio atual e lista de saídas configuradas. |
+| `PUT /dispositivos/audio` | `{"saida": "Echo Dot"}` ou `{"proxima": true}` (não enviar ambos). |
+| `POST /dispositivos/console` | `{"launcher": "xbox"|"steam"|"alternar"|"sair", "soTv": true}`. |
 | `GET /historico` | Comandos executados. Parâmetros: `pagina`, `tamanhoPagina` (até 100), `acao`, `sucesso`, `de`, `ate`. |
 
 Fora de `/api/v1`, e sem token: `/health` (o processo responde) e `/health/pronto` (banco e app da bandeja).
@@ -109,6 +114,9 @@ Fora de `/api/v1`, e sem token: `/health` (o processo responde) e `/health/pront
 - **Telas respondem `202`:** o DDC/CI é lento, então o brilho entra numa fila no app e pode ainda não ter chegado ao monitor.
 - **Ligar a Luz Noturna** também ajusta as lâmpadas acesas, como quando ela liga por qualquer outro caminho. O padrão é
   1%, e o valor pode ser trocado ou desligado em **Configurações → Cenas e agenda**.
+- **Idempotência opcional (`Idempotency-Key`):** comandos aceitam o header `Idempotency-Key` (até 128 caracteres),
+  persistido no próprio SQLite por 24 horas. Em caso de retry com a mesma chave, usuário, método e caminho, a API devolve
+  a resposta original com `Idempotency-Replayed: true` sem reexecutar o hardware nem duplicar o registro no histórico.
 
 ### Erros
 
