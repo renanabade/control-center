@@ -125,7 +125,7 @@ public static class RokuTv
         });
     }
 
-    private static void Ligar(bool soTela)
+    private static bool Ligar(bool soTela)
     {
         if (!soTela)
         {
@@ -134,15 +134,18 @@ public static class RokuTv
             Thread.Sleep(600);
             if (!string.IsNullOrWhiteSpace(Cfg.HdmiPc)) PostEcp($"/launch/{Cfg.HdmiPc}");
         }
+        bool ok = true;
         var tela = AcharTelaTv();
         if (tela != null && !tela.Ligada)
         {
-            var (ok, desc) = TelasLigadas.Definir(tela.Id, true);
+            string desc;
+            (ok, desc) = TelasLigadas.Definir(tela.Id, true);
             Log.Write($"TV: ligar tela -> {ok} ({desc})");
         }
         if (!soTela && !string.IsNullOrWhiteSpace(Cfg.AudioTv))
             AudioSel.AtivarPorNome(Cfg.AudioTv);
         if (!soTela) Ui.Run(() => App.Tray?.Balloon("TV", "TV ligada no HDMI do PC"));
+        return ok;
     }
 
     private static void Desligar(bool powerOff, bool soTela)
@@ -175,6 +178,7 @@ public static class RokuTv
     {
         bool? noHdmi = null;
         int foraSeguidas = 0;
+        DateTime ultimoLigar = DateTime.MinValue;
         DateTime ultimoDesligar = DateTime.MinValue;
         DateTime ultimoSsdp = DateTime.MinValue;
 
@@ -197,12 +201,20 @@ public static class RokuTv
                 {
                     foraSeguidas = 0;
                     ultimoDesligar = DateTime.MinValue;
-                    bool? antes = noHdmi;
-                    noHdmi = true;
-                    if (antes == false && tela != null && !telaAtiva)
+                    if (noHdmi != true)
                     {
-                        Log.Write("TV: entrou no HDMI do PC -> ligando tela");
-                        lock (AcaoGate) Ligar(soTela: true);
+                        if (tela == null || telaAtiva)
+                        {
+                            noHdmi = true;
+                        }
+                        else if ((DateTime.UtcNow - ultimoLigar) >= TimeSpan.FromSeconds(10))
+                        {
+                            ultimoLigar = DateTime.UtcNow;
+                            Log.Write("TV: entrou no HDMI do PC -> ligando tela");
+                            bool ok;
+                            lock (AcaoGate) ok = Ligar(soTela: true);
+                            if (ok) noHdmi = true;
+                        }
                     }
                 }
                 else if (leitura == Leitura.Fora)

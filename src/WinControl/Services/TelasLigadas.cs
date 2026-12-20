@@ -208,9 +208,24 @@ public static class TelasLigadas
             if (Lembradas().TryGetValue(id, out var antes) && Restaurar(antes, novos, nova, modos, c.Nm)
                 && Aplicar(novos, (uint)lista.Count, modos, c.Nm + 2) == 0)
                 return (true, "ligada");
+
+            // Restaura o caminho original (sem os bytes 40..60 sobrescritos por Restaurar) para o Windows aceitar o fallback
+            for (int b = 0; b < PathSize; b += 4)
+                Marshal.WriteInt32(novos, nova + b, c.Int(escolhido, b));
+            Marshal.WriteInt32(novos, nova + PathFlags, PathActive);
             Marshal.WriteInt32(novos, nova + PathSrcModeIdx, unchecked((int)ModeIdxInvalid));
             Marshal.WriteInt32(novos, nova + PathTargetModeIdx, unchecked((int)ModeIdxInvalid));
             int r = Aplicar(novos, (uint)lista.Count, c.Modes, c.Nm);
+            if (r != 0)
+            {
+                // Último recurso: limpa os índices de modo de todos os caminhos e deixa o Windows escolher tudo
+                for (int k = 0; k < lista.Count; k++)
+                {
+                    Marshal.WriteInt32(novos, k * PathSize + PathSrcModeIdx, unchecked((int)ModeIdxInvalid));
+                    Marshal.WriteInt32(novos, k * PathSize + PathTargetModeIdx, unchecked((int)ModeIdxInvalid));
+                }
+                r = Aplicar(novos, (uint)lista.Count, IntPtr.Zero, 0);
+            }
             return r == 0 ? (true, "ligada") : (false, $"O Windows recusou ligar a tela (código {r}).");
         }
         finally
