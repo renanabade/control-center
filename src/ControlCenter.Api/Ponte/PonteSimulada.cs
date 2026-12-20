@@ -20,6 +20,10 @@ public sealed class PonteSimulada : IPonte
     private bool _luzNoturna;
     private readonly Dictionary<string, int> _telas = new() { ["Monitor Simulado"] = 70, ["Notebook Simulado"] = 50 };
     private EstadoDualSense _dualSense = new(true, false, 80, "dualsense", "dualsense", false, "#0050FF", 60, null);
+    private bool _tvLigada, _tvSoTv;
+    private string _launcherAtivo = "nenhum";
+    private readonly List<string> _saidasAudio = ["Notebook", "Echo Dot", "JBL"];
+    private int _audioIdx;
 
     private sealed record CenaSimulada(string Nome, bool? Ligada, int? Brilho, int? Temperatura, int? Telas, string? Tema, bool? LuzNoturna);
 
@@ -60,6 +64,9 @@ public sealed class PonteSimulada : IPonte
         ComandosPonte.Tema => DefinirTema(Args<AjusteTema>(p).Tema!),
         ComandosPonte.LuzNoturna => DefinirLuzNoturna(Args<AjusteLuzNoturna>(p).Ligada!.Value),
         ComandosPonte.DualSense => AjustarDualSense(Args<AjusteDualSense>(p)),
+        ComandosPonte.Tv => AjustarTv(Args<AjusteTv>(p)),
+        ComandosPonte.Audio => AjustarAudio(Args<AjusteAudio>(p)),
+        ComandosPonte.Console => AjustarConsole(Args<AjusteConsole>(p)),
         _ => throw new PonteException(ErrosPonte.Invalido, $"Comando desconhecido: {p.Comando}"),
     };
 
@@ -77,8 +84,12 @@ public sealed class PonteSimulada : IPonte
     private List<EstadoTela> Telas() =>
         _telas.Select(t => new EstadoTela(t.Key, "simulada", true, t.Value)).ToList();
 
+    private EstadoTv Tv() => new(true, _tvLigada, _tvSoTv, _launcherAtivo);
+
+    private EstadoAudio Audio() => new(true, _saidasAudio[_audioIdx], _saidasAudio.ToList());
+
     private EstadoGeral Estado() => new(Lampada(), Telas(), new EstadoAparencia(_tema, _luzNoturna), _dualSense, _cenaAtiva,
-        [new ResumoLampada("Lâmpada Simulada", true, _ligada, _brilho)]);
+        [new ResumoLampada("Lâmpada Simulada", true, _ligada, _brilho)], Tv(), Audio());
 
     private ResultadoCena AplicarCena(string nome)
     {
@@ -170,5 +181,61 @@ public sealed class PonteSimulada : IPonte
         if (a.Modo != null) d = d with { Modo = a.Modo, ModoEfetivo = a.Modo, Automatico = false };
         if (a.Automatico is { } auto) d = d with { Automatico = auto };
         return _dualSense = d;
+    }
+
+    private EstadoTv AjustarTv(AjusteTv a)
+    {
+        if (a.Ligada is { } ligar)
+        {
+            _tvLigada = ligar;
+            if (!ligar) _tvSoTv = false;
+            else if (a.SoTv is { } s) _tvSoTv = s;
+        }
+        else if (a.SoTv is { } soTv)
+        {
+            _tvSoTv = soTv;
+            if (soTv) _tvLigada = true;
+        }
+        return Tv();
+    }
+
+    private EstadoAudio AjustarAudio(AjusteAudio a)
+    {
+        if (a.Proxima == true)
+        {
+            _audioIdx = (_audioIdx + 1) % _saidasAudio.Count;
+            return Audio();
+        }
+        int idx = _saidasAudio.FindIndex(s => string.Equals(s, a.Saida, StringComparison.OrdinalIgnoreCase));
+        if (idx < 0) throw new PonteException(ErrosPonte.NaoEncontrado, $"Saída de áudio '{a.Saida}' não encontrada.");
+        _audioIdx = idx;
+        return Audio();
+    }
+
+    private EstadoTv AjustarConsole(AjusteConsole a)
+    {
+        bool soTv = a.SoTv ?? true;
+        switch ((a.Launcher ?? "").Trim().ToLowerInvariant())
+        {
+            case "xbox":
+                _launcherAtivo = "xbox";
+                if (soTv) { _tvLigada = true; _tvSoTv = true; }
+                break;
+            case "steam":
+                _launcherAtivo = "steam";
+                if (soTv) { _tvLigada = true; _tvSoTv = true; }
+                break;
+            case "alternar":
+                _launcherAtivo = _launcherAtivo == "xbox" ? "steam" : "xbox";
+                if (soTv) { _tvLigada = true; _tvSoTv = true; }
+                break;
+            case "sair":
+                _launcherAtivo = "nenhum";
+                if (soTv) _tvSoTv = false;
+                break;
+            default:
+                throw new PonteException(ErrosPonte.Invalido, $"Launcher inválido: '{a.Launcher}'.");
+        }
+        return Tv();
     }
 }

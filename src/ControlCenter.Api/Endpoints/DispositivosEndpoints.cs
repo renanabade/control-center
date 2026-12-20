@@ -11,6 +11,7 @@ public static class DispositivosEndpoints
         .WithName(nome)
         .WithSummary(resumo)
         .AddEndpointFilter<FiltroValidacao<T>>()
+        .AddEndpointFilter<FiltroIdempotencia>()
         .AddEndpointFilter<FiltroHistorico>()
         .ProducesValidationProblem()
         .ProducesProblem(StatusCodes.Status404NotFound)
@@ -22,7 +23,7 @@ public static class DispositivosEndpoints
         var api = app.MapGroup("/api/v1").RequireAuthorization();
 
         api.MapGet("/estado", async (IPonte p, CancellationToken ct) => await p.PedirAsync<EstadoGeral>(ComandosPonte.Estado, null, ct))
-            .WithTags("Estado").WithName("ObterEstado").WithSummary("Tudo de uma vez: lâmpada, telas, aparência, DualSense e cena ativa.")
+            .WithTags("Estado").WithName("ObterEstado").WithSummary("Tudo de uma vez: lâmpada, telas, aparência, DualSense, TV, áudio e cena ativa.")
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         MapCenas(api.MapGroup("/cenas").WithTags("Cenas"));
@@ -30,6 +31,9 @@ public static class DispositivosEndpoints
         MapTelas(api.MapGroup("/dispositivos/telas").WithTags("Telas"));
         MapAparencia(api.MapGroup("/aparencia").WithTags("Aparência"));
         MapDualSense(api.MapGroup("/dispositivos/dualsense").WithTags("DualSense"));
+        MapTv(api.MapGroup("/dispositivos/tv").WithTags("TV"));
+        MapAudio(api.MapGroup("/dispositivos/audio").WithTags("Áudio"));
+        MapConsole(api.MapGroup("/dispositivos/console").WithTags("Console"));
     }
 
     private static void MapCenas(RouteGroupBuilder g)
@@ -43,6 +47,7 @@ public static class DispositivosEndpoints
             .WithName("AplicarCena")
             .WithSummary("Aplica uma cena.")
             .WithDescription("Nunca acende uma lâmpada apagada: com ela apagada, o ajuste fica combinado para o próximo \"ligar\" (lampada.ajustePendente).")
+            .AddEndpointFilter<FiltroIdempotencia>()
             .AddEndpointFilter<FiltroHistorico>()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
@@ -113,5 +118,36 @@ public static class DispositivosEndpoints
         g.MapPatch("/", async (AjusteDualSense a, IPonte p, CancellationToken ct) =>
                 await p.PedirAsync<EstadoDualSense>(ComandosPonte.DualSense, a, ct))
             .Comando<AjusteDualSense>("AjustarDualSense", "Ajusta luz e modo de emulação (dualsense, xbox360, ps4).");
+    }
+
+    private static void MapTv(RouteGroupBuilder g)
+    {
+        g.MapGet("/", async (IPonte p, CancellationToken ct) =>
+                (await p.PedirAsync<EstadoGeral>(ComandosPonte.Estado, null, ct)).Tv)
+            .WithName("ObterTv").WithSummary("Estado da integração com a TV Roku.")
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        g.MapPut("/", async (AjusteTv a, IPonte p, CancellationToken ct) =>
+                await p.PedirAsync<EstadoTv>(ComandosPonte.Tv, a, ct))
+            .Comando<AjusteTv>("AjustarTv", "Liga/desliga a TV Roku e ativa/desativa o modo Só TV.");
+    }
+
+    private static void MapAudio(RouteGroupBuilder g)
+    {
+        g.MapGet("/", async (IPonte p, CancellationToken ct) =>
+                (await p.PedirAsync<EstadoGeral>(ComandosPonte.Estado, null, ct)).Audio)
+            .WithName("ObterAudio").WithSummary("Saída de áudio atual e lista de saídas configuradas.")
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        g.MapPut("/", async (AjusteAudio a, IPonte p, CancellationToken ct) =>
+                await p.PedirAsync<EstadoAudio>(ComandosPonte.Audio, a, ct))
+            .Comando<AjusteAudio>("AjustarAudio", "Troca a saída de som padrão ou avança para a próxima.");
+    }
+
+    private static void MapConsole(RouteGroupBuilder g)
+    {
+        g.MapPost("/", async (AjusteConsole a, IPonte p, CancellationToken ct) =>
+                await p.PedirAsync<EstadoTv>(ComandosPonte.Console, a, ct))
+            .Comando<AjusteConsole>("AjustarConsole", "Abre Xbox, Steam Big Picture, alterna entre eles ou sai do modo console na TV.");
     }
 }

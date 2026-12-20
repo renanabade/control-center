@@ -78,6 +78,9 @@ public static class RokuTv
             t.Nome.Contains(Cfg.Tela, StringComparison.OrdinalIgnoreCase));
     }
 
+    public static bool AtivaNoWindows => AcharTelaTv()?.Ligada == true;
+    public static bool EmModoSoTv => _telasAntesSoTv != null && AtivaNoWindows;
+
     // ---------------- ações manuais (atalhos do controle) ----------------
     public static void Toggle(bool desligarTv = true)
     {
@@ -113,16 +116,76 @@ public static class RokuTv
                     foreach (var id in _telasAntesSoTv) TelasLigadas.Definir(id, true);
                     _telasAntesSoTv = null;
                     Ui.Run(() => App.Tray?.Balloon("TV", "Telas restauradas"));
+                    Bus.Notify();
                     return;
                 }
 
-                // garante TV ligada antes de desligar as outras (nunca deixa o PC sem nenhuma tela)
-                if (!tv.Ligada) Ligar(soTela: false);
-                _telasAntesSoTv = outrasLigadas.Select(t => t.Id).ToList();
-                foreach (var outra in outrasLigadas) TelasLigadas.Definir(outra.Id, false);
+                GarantirSoTvLocked();
                 Ui.Run(() => App.Tray?.Balloon("TV", "Modo Só TV"));
             }
         });
+    }
+
+    /// <summary>Garante que a TV esteja ligada e seja a única tela ativa (monitor principal).</summary>
+    public static void GarantirSoTv()
+    {
+        if (!Cfg.Ativo) return;
+        lock (AcaoGate)
+        {
+            _acaoManualAte = DateTime.UtcNow.AddSeconds(10);
+            GarantirSoTvLocked();
+        }
+    }
+
+    private static void GarantirSoTvLocked()
+    {
+        var telas = TelasLigadas.Listar();
+        var tv = AcharTelaTv();
+        if (tv == null) return;
+
+        var outrasLigadas = telas.Where(t => t.Id != tv.Id && t.Ligada).ToList();
+        // garante TV ligada antes de desligar as outras (nunca deixa o PC sem nenhuma tela)
+        if (!tv.Ligada)
+        {
+            Ligar(soTela: false);
+        }
+        else
+        {
+            if (!string.IsNullOrWhiteSpace(Cfg.HdmiPc)) PostEcp($"/launch/{Cfg.HdmiPc}");
+            if (!string.IsNullOrWhiteSpace(Cfg.AudioTv)) AudioSel.AtivarPorNome(Cfg.AudioTv);
+        }
+
+        if (outrasLigadas.Count > 0)
+        {
+            _telasAntesSoTv = outrasLigadas.Select(t => t.Id).ToList();
+            foreach (var outra in outrasLigadas) TelasLigadas.Definir(outra.Id, false);
+        }
+        Bus.Notify();
+    }
+
+    /// <summary>Restaura as telas que foram desligadas ao entrar no modo Só TV.</summary>
+    public static void RestaurarTelas()
+    {
+        lock (AcaoGate)
+        {
+            if (_telasAntesSoTv == null) return;
+            foreach (var id in _telasAntesSoTv) TelasLigadas.Definir(id, true);
+            _telasAntesSoTv = null;
+            Bus.Notify();
+        }
+    }
+
+    /// <summary>Controle síncrono de energia/modo da TV (usado pela API).</summary>
+    public static void DefinirEnergia(bool ligar, bool soTv = false)
+    {
+        lock (AcaoGate)
+        {
+            _acaoManualAte = DateTime.UtcNow.AddSeconds(10);
+            if (ligar && soTv) GarantirSoTvLocked();
+            else if (ligar) Ligar(soTela: false);
+            else Desligar(powerOff: true, soTela: false);
+            Bus.Notify();
+        }
     }
 
     private static bool Ligar(bool soTela)

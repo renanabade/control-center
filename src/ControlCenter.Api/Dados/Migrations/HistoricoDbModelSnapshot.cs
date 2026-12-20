@@ -66,6 +66,42 @@ namespace ControlCenter.Api.Dados.Migrations
 
                     b.ToTable("Comandos", (string)null);
                 });
+
+            modelBuilder.Entity("ControlCenter.Api.Dados.RegistroIdempotencia", b =>
+                {
+                    b.Property<string>("Chave")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Usuario")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Metodo")
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Caminho")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CorpoJson")
+                        .IsRequired()
+                        .HasMaxLength(16000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CriadoUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Chave", "Usuario", "Metodo", "Caminho");
+
+                    b.HasIndex("CriadoUtc");
+
+                    b.ToTable("Idempotencias", (string)null);
+                });
 #pragma warning restore 612, 618
         }
     }
