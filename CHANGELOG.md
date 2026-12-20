@@ -8,6 +8,23 @@ Os pacotes estão em [Releases](https://github.com/renanabade/control-center/rel
 - **Ligar e desligar uma tela:** cada tela no cabo tem a sua chave em **Projetar**, no painel e no menu da bandeja. É o
   "Desconectar esta tela" do Windows: a TV ou o monitor continua no cabo, mas não recebe janelas nem o cursor, mesmo
   quando é ligado de novo. Um atalho opcional liga e desliga a tela escolhida em **Configurações → Aparelhos**.
+  Inclui fallback seguro ao religar telas (erro 87) e ao desligar o monitor principal no modo **Só TV**.
+- **TV Roku e Modo Console:** vigia automático do HDMI via ECP (porta 8060, SSDP e Wake-on-LAN), modo **Só TV** com
+  troca instantânea (áudio/ECP fora do lock) e alternância rápida entre **Xbox (modo console)** e **Steam Big Picture**
+  na TV.
+- **Seletor de Áudio:** troca de saídas padrão do Windows pelo painel, bandeja, atalho global (`atalho_audio`) ou
+  DualSense, com handoff Bluetooth via SSH para caixas compartilhadas (ex.: Echo Dot) e `sleep` reduzido no `disconnect`.
+- **DualSense:** modo desktop (mouse, rolagem e teclado virtual), opção `luz_dualsense`, cola rápida `?` na
+  `DualSensePage` (com `ScrollViewer` e controles de luz desabilitados quando a opção está desligada) e novos atalhos
+  mascarados para não vazar para o jogo: `Mute + R1/L1` (Alt+Tab), `Mute + △` (puxar janela/jogo para a TV),
+  `Mute + □` (Xbox ↔ Steam na TV) e toque duplo no `Mute` (450 ms) para alternar saída de áudio.
+- **UX do painel:** abre no monitor onde está o cursor (`DisplayArea.GetFromPoint`), atalho global `atalho_painel`,
+  link `Configurar lâmpada →` quando nenhuma lâmpada está configurada, e `Editar cenas e agenda` abrindo a aba de
+  Configurações em vez do Bloco de Notas.
+- **API REST:** novos endpoints `/api/v1/dispositivos/tv`, `/api/v1/dispositivos/audio` e `/api/v1/dispositivos/console`,
+  suporte a **`Idempotency-Key`** persistido em SQLite (migration EF Core `Idempotencia`) e
+  [ADR-001](docs/adr/001-arquitetura-alexa-debian.md) documentando a arquitetura Alexa + Debian 24/7.
+- **Correções:** resolvido warning `CS8848` em `SettingsWindow.xaml.cs`.
 
 ## 1.1.0 (2026-11-04)
 

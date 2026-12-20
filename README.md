@@ -18,14 +18,22 @@ Central de controle do Windows que mora na bandeja, ao lado do relógio. Feita e
 - **Cenas** (Trabalho, Noite, Filme...) que ajustam tudo de uma vez, e uma **agenda** por horário.
 - **Projetar** (o mesmo do Win+P), **ligar e desligar cada tela** (a TV que fica no cabo, por exemplo) e **girar um
   monitor** por atalho.
-- **DualSense** por USB ou Bluetooth: cor e intensidade da luz, emulação de **Xbox 360** ou **PS4** (ViGEmBus) e
-  troca automática do modo conforme o jogo.
+- **TV Roku e Modo Console**: vigia automático do HDMI via ECP (porta 8060, com redescoberta SSDP e Wake-on-LAN),
+  modo **Só TV** (desliga os outros monitores e promove a TV a principal) e troca rápida entre **Xbox (modo console)**
+  e **Steam Big Picture** direto na TV.
+- **Seletor de Áudio**: alterna saídas de som padrão do Windows pelo painel, bandeja, atalho global ou DualSense, com
+  handoff Bluetooth via SSH para caixas compartilhadas (ex.: Echo Dot no servidor).
+- **DualSense** por USB ou Bluetooth: cor e intensidade da luz (`luz_dualsense` opcional), emulação de **Xbox 360** ou
+  **PS4** (ViGEmBus), troca automática do modo conforme o jogo, **modo desktop** (mouse/rolagem/teclado virtual) e
+  atalhos globais (`Mute + R1/L1` Alt+Tab, `Mute + △` puxar janela para a TV, `Mute + □` Xbox ↔ Steam, toque duplo no
+  `Mute` áudio e `Share + Options` TV/Só TV).
 - **Periféricos**: luz do mouse Razer DeathAdder V2 e dos teclados Redragon Kumara V2 e Pro, sem os programas dos
   fabricantes. Os outros aparelhos ficam com a Iluminação Dinâmica do Windows.
 - **Configurações** numa janela própria, sem editar arquivos: lâmpadas, cenas, agenda, predefinições, monitor do giro,
   atalhos de teclado, periféricos, pastas de jogos e API.
-- **API REST** opcional (ASP.NET Core) para controlar cenas e aparelhos por outros dispositivos da rede: vem desligada e
-  se liga nas configurações. Veja [docs/api.md](docs/api.md).
+- **API REST** opcional (ASP.NET Core) para controlar cenas, lâmpada, telas, aparência, DualSense, TV, áudio e modo
+  console por outros dispositivos da rede, com suporte a **`Idempotency-Key`** no SQLite: vem desligada e se liga nas
+  configurações. Veja [docs/api.md](docs/api.md).
 
 Leve parado: cerca de 0,2% de um núcleo e 95 MB, porque reage a eventos do Windows em vez de ficar consultando. A
 medição é sem controle virtual ativo: veja [docs/desempenho.md](docs/desempenho.md).
@@ -63,11 +71,13 @@ Sem a lâmpada configurada, o resto (telas, tema, cenas, projetar) funciona norm
 
 | Onde | O quê |
 |---|---|
-| Clique no ícone da bandeja | Abre o painel. Clicar fora ou apertar Esc fecha. |
-| Botão direito no ícone | Menu completo: cenas, predefinições da lâmpada, timer, projetar, tema, agenda, configurações. |
+| Clique no ícone da bandeja | Abre o painel no **monitor onde está o cursor**. Clicar fora ou apertar Esc fecha. |
+| Botão direito no ícone | Menu completo: cenas, predefinições, timer, projetar, **TV e Console**, **Áudio**, tema, agenda, configurações. |
 | Botão direito numa cena (no painel) | Escolher o tema da cena, ligar ou não a Luz Noturna, ou **salvar o estado atual na cena**. |
 | `Ctrl+Alt+R` | Gira o monitor escolhido em **Configurações → Aparelhos**. O atalho pode ser trocado ou desligado lá. |
 | `Win+Ctrl+Shift+D` | Alterna o tema claro/escuro. O atalho pode ser trocado ou desligado lá. |
+| Atalhos opcionais (em Aparelhos) | Abrir/fechar painel (`atalho_painel`), ligar/desligar tela (`atalho_tela`) e alternar áudio (`atalho_audio`). |
+| Atalhos do DualSense | `Share+Options` (toque = TV, segurar = Só TV), `Mute` duplo (áudio), `Mute+R1/L1` (Alt+Tab), `Mute+△` (mover janela para a TV), `Mute+□` (Xbox ↔ Steam), `Mute+Setas` (emulação). |
 
 ### Como as cenas funcionam
 
@@ -102,6 +112,7 @@ O que falta melhorar ou testar com o aparelho na mão está nas
 - [docs/dualsense.md](docs/dualsense.md): controle DualSense, luz, emulação, modo automático, drivers e periféricos.
 - [docs/problemas.md](docs/problemas.md): solução de problemas.
 - [docs/arquitetura.md](docs/arquitetura.md): como o código está organizado e como testar.
+- [docs/adr/001-arquitetura-alexa-debian.md](docs/adr/001-arquitetura-alexa-debian.md): decisão de arquitetura em duas camadas (Alexa + Debian 24/7 vs. API Windows na LAN).
 - [docs/desempenho.md](docs/desempenho.md): o que deixa o app leve, medições e pendências.
 
 ## Onde ficam os dados
@@ -113,6 +124,7 @@ Tudo fica em `%APPDATA%\win-control`, **fora do repositório**, porque ali está
 | `lamp_config.json` | id, IP, chave, MAC Bluetooth e redes de cada lâmpada |
 | `conforto.json` | cenas, agenda e opções |
 | `dualsense.json`, `jogos.json`, `perifericos.json` | controle, modo por jogo e periféricos |
+| `tv.json`, `audio.json` | TV Roku (IP, MAC, HDMI, tela) e saídas de áudio (com handoff Bluetooth SSH opcional) |
 | `win-control.log` | log. A primeira linha de cada início diz **qual pasta de config está em uso**. |
 
 O menu da bandeja tem **Abrir pasta de configuração** e **Abrir log**.
@@ -121,8 +133,8 @@ O menu da bandeja tem **Abrir pasta de configuração** e **Abrir log**.
 
 | Parte | Tecnologias |
 |---|---|
-| App da bandeja | C#, .NET 10, WinUI 3 (Windows App SDK), HidSharp, ViGEm Client |
-| API opcional | ASP.NET Core (minimal APIs), JWT, FluentValidation, EF Core com SQLite, OpenAPI e Swagger, health checks, serviço do Windows, named pipes |
+| App da bandeja | C#, .NET 10, WinUI 3 (Windows App SDK), HidSharp, ViGEm Client, CoreAudio COM, Roku ECP |
+| API opcional | ASP.NET Core (minimal APIs), JWT, FluentValidation, EF Core com SQLite (histórico + `Idempotency-Key`), OpenAPI e Swagger, health checks, serviço do Windows, named pipes |
 | Testes e entrega | xUnit, WebApplicationFactory, Docker, GitHub Actions |
 | Ferramenta das lâmpadas | Python, para buscar as chaves na conta do Smart Life |
 
