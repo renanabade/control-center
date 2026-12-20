@@ -170,6 +170,17 @@ public static class TelasLigadas
                 for (int b = 0; b < PathSize; b += 4)
                     Marshal.WriteInt32(novos, k * PathSize + b, c.Int(ficam[k], b));
             int r = Aplicar(novos, (uint)ficam.Count, c.Modes, c.Nm);
+            if (r != 0)
+            {
+                // Ao desligar o monitor principal (posição 0,0), o Windows recusa os modos antigos (erro 87):
+                // limpando os índices, ele promove automaticamente uma das telas restantes a principal.
+                for (int k = 0; k < ficam.Count; k++)
+                {
+                    Marshal.WriteInt32(novos, k * PathSize + PathSrcModeIdx, unchecked((int)ModeIdxInvalid));
+                    Marshal.WriteInt32(novos, k * PathSize + PathTargetModeIdx, unchecked((int)ModeIdxInvalid));
+                }
+                r = Aplicar(novos, (uint)ficam.Count, IntPtr.Zero, 0);
+            }
             return r == 0 ? (true, "desligada") : (false, $"O Windows recusou desligar a tela (código {r}).");
         }
         finally { Marshal.FreeHGlobal(novos); }
