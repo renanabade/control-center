@@ -61,6 +61,22 @@
                         <TextBox x:Name="AtalhoTela" Header="Ligar ou desligar a tela do atalho" IsReadOnly="True" Tag="atalho_tela" PlaceholderText="Desligado" />
                         <Button Grid.Column="1" Content="Desligar" VerticalAlignment="Bottom" Tag="atalho_tela" Click="DesligarAtalho_Click" />
                     </Grid>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="AtalhoPainel" Header="Abrir ou fechar o painel" IsReadOnly="True" Tag="atalho_painel" PlaceholderText="Desligado" />
+                        <Button Grid.Column="1" Content="Desligar" VerticalAlignment="Bottom" Tag="atalho_painel" Click="DesligarAtalho_Click" />
+                    </Grid>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="AtalhoAudio" Header="Alternar saída de áudio" IsReadOnly="True" Tag="atalho_audio" PlaceholderText="Desligado" />
+                        <Button Grid.Column="1" Content="Desligar" VerticalAlignment="Bottom" Tag="atalho_audio" Click="DesligarAtalho_Click" />
+                    </Grid>
                 </StackPanel>
             </Border>
 

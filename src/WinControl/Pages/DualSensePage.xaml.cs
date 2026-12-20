@@ -51,6 +51,9 @@ public sealed partial class DualSensePage : Page
             LightControl.IsOn = DualSense.Cfg.LuzDualsense;
             DesktopMode.IsOn = DualSense.Cfg.ModoDesktop;
             PerMode.IsOn = DualSense.Cfg.CorPorModo;
+            bool luzAtiva = DualSense.Cfg.LuzDualsense;
+            Intensity.IsEnabled = PerMode.IsEnabled = ColorWheel.IsEnabled = luzAtiva;
+            ColorWheel.Opacity = luzAtiva ? 1.0 : 0.45;
             ColorLabel.Text = DualSense.Cfg.CorPorModo ? $"Cor por modo · editando {DualSense.Label(DualSense.Efetivo)}" : "Cor por modo";
             SyncWheel();
             var m = DualSense.Efetivo;

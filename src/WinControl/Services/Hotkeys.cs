@@ -25,11 +25,11 @@ public static class Hotkeys
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandleW(string? name);
 
     private static HookProc? _proc;      // referência fixa: o coletor de lixo não pode soltar o delegate
-    private static Action? _rotate, _theme, _screen;
-    private static Atalho? _atalhoGirar, _atalhoTema, _atalhoTela;
+    private static Action? _rotate, _theme, _screen, _panel, _audio;
+    private static Atalho? _atalhoGirar, _atalhoTema, _atalhoTela, _atalhoPainel, _atalhoAudio;
 
     /// <summary>As chaves de atalho no conforto.json, na ordem em que aparecem nas configurações.</summary>
-    public static readonly string[] Chaves = ["atalho_girar", "atalho_tema", "atalho_tela"];
+    public static readonly string[] Chaves = ["atalho_girar", "atalho_tema", "atalho_tela", "atalho_painel", "atalho_audio"];
     private static DateTime _ultimo = DateTime.MinValue;
 
     /// <summary>A tela está gravando um atalho novo: apertar a combinação atual não pode disparar a ação.</summary>
@@ -83,6 +83,8 @@ public static class Hotkeys
         _atalhoGirar = Ler(Conforto.Texto("atalho_girar"));
         _atalhoTema = Ler(Conforto.Texto("atalho_tema"));
         _atalhoTela = Ler(Conforto.Texto("atalho_tela"));
+        _atalhoPainel = Ler(Conforto.Texto("atalho_painel"));
+        _atalhoAudio = Ler(Conforto.Texto("atalho_audio"));
     }
 
     /// <summary>Para mostrar no menu e nas dicas: " (Ctrl+Alt+R)", ou nada se o atalho estiver desligado.</summary>
@@ -100,7 +102,12 @@ public static class Hotkeys
         if (code >= 0 && !Pausado && ((int)wParam == WmKeyDown || (int)wParam == WmSysKeyDown))
         {
             int vk = Marshal.ReadInt32(lParam);
-            var acao = Bate(_atalhoGirar, vk) ? _rotate : Bate(_atalhoTema, vk) ? _theme : Bate(_atalhoTela, vk) ? _screen : null;
+            var acao = Bate(_atalhoGirar, vk) ? _rotate
+                     : Bate(_atalhoTema, vk) ? _theme
+                     : Bate(_atalhoTela, vk) ? _screen
+                     : Bate(_atalhoPainel, vk) ? _panel
+                     : Bate(_atalhoAudio, vk) ? _audio
+                     : null;
             // segurar a tecla repete o aviso: vale um disparo só
             if (acao != null && (DateTime.UtcNow - _ultimo).TotalMilliseconds > 700)
             {
@@ -111,11 +118,13 @@ public static class Hotkeys
         return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
     }
 
-    public static void Start(Action toggleTheme, Action rotate, Action toggleScreen)
+    public static void Start(Action toggleTheme, Action rotate, Action toggleScreen, Action? togglePanel = null, Action? cycleAudio = null)
     {
         _rotate = rotate;
         _theme = toggleTheme;
         _screen = toggleScreen;
+        _panel = togglePanel;
+        _audio = cycleAudio;
         Recarregar();
         var thread = new Thread(() =>
         {

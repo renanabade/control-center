@@ -183,8 +183,11 @@ public static class Core
         Screens.Start();
         new Thread(NightWatcher) { IsBackground = true, Name = "luz-noturna" }.Start();
         new Thread(Poller) { IsBackground = true, Name = "lampada-poller" }.Start();
-        Hotkeys.Start(() => { Theme.Toggle(); Conforto.Cena = null; Bus.Notify(); }, () => RotateFromHotkey?.Invoke(),
-                      () => ScreenFromHotkey?.Invoke());
+        Hotkeys.Start(() => { Theme.Toggle(); Conforto.Cena = null; Bus.Notify(); },
+                      () => RotateFromHotkey?.Invoke(),
+                      () => ScreenFromHotkey?.Invoke(),
+                      () => PanelFromHotkey?.Invoke(),
+                      () => AudioSel.Ciclo());
         if (ApiServico.Ativa) ApiBridge.Start();   // desligada, nem o pipe existe
         Log.Write("control-center iniciado");
     }
@@ -194,4 +197,7 @@ public static class Core
 
     /// <summary>A bandeja assina isto para ligar ou desligar a tela do atalho e mostrar o resultado.</summary>
     public static Action? ScreenFromHotkey;
+
+    /// <summary>O App assina isto para abrir/fechar o painel pelo atalho global.</summary>
+    public static Action? PanelFromHotkey;
 }

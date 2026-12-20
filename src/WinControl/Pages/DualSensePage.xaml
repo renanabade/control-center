@@ -10,20 +10,44 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- cabeçalho: voltar + título + status da conexão -->
-        <StackPanel Orientation="Horizontal" Spacing="4" Padding="8,12,20,8">
-            <Button Style="{StaticResource SubtleButtonStyle}" Padding="10,8" Click="Back_Click"
-                    ToolTipService.ToolTip="Voltar">
-                <FontIcon Glyph="&#xE76B;" FontSize="12" />
-            </Button>
-            <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="Controle" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                <TextBlock x:Name="Status" Style="{StaticResource CaptionTextBlockStyle}"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <!-- cabeçalho: voltar + título + status da conexão + ajuda de atalhos -->
+        <Grid Padding="8,12,20,8">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button Style="{StaticResource SubtleButtonStyle}" Padding="10,8" Click="Back_Click"
+                        ToolTipService.ToolTip="Voltar">
+                    <FontIcon Glyph="&#xE76B;" FontSize="12" />
+                </Button>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Controle" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock x:Name="Status" Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
             </StackPanel>
-        </StackPanel>
+            <Button HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource SubtleButtonStyle}"
+                    Padding="8,6" ToolTipService.ToolTip="Atalhos do DualSense">
+                <FontIcon Glyph="&#xE897;" FontSize="14" />
+                <Button.Flyout>
+                    <Flyout>
+                        <StackPanel MaxWidth="280" Spacing="6">
+                            <TextBlock Text="Atalhos do DualSense" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Text="• Share + Options (toque): liga/desliga a TV" />
+                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Text="• Share + Options (segurar): modo Só TV" />
+                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Text="• Mute (toque): próxima saída de áudio" />
+                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Text="• Mute + Setas: troca emulação (nativo / Xbox 360 / PS4)" />
+                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Text="• Modo desktop: L2 deixa o mouse preciso, △ abre teclado virtual" />
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
 
-        <Grid Grid.Row="1" Padding="20,4,20,16" ColumnSpacing="28">
+        <ScrollViewer Grid.Row="1">
+        <Grid Padding="20,4,20,16" ColumnSpacing="28">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition />
                 <ColumnDefinition />
@@ -112,5 +136,6 @@
                            Foreground="{ThemeResource SystemFillColorCautionBrush}" />
             </StackPanel>
         </Grid>
+        </ScrollViewer>
     </Grid>
 </Page>
