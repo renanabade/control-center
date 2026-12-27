@@ -9,7 +9,10 @@ public sealed class OpcoesPonte
 {
     public const string Secao = "Ponte";
 
-    /// <summary>"Pipe" fala com o app da bandeja; "Simulada" roda sem hardware (Docker, demonstração).</summary>
+    /// <summary>
+    /// "Pipe" fala com o app da bandeja; "Simulada" roda sem hardware (Docker, demonstração); "Nenhuma" é o servidor sem
+    /// PC ligado a ele: os comandos da casa funcionam e os do PC falham na hora, sem esperar.
+    /// </summary>
     public string Modo { get; set; } = "Pipe";
     public string NomePipe { get; set; } = ProtocoloPonte.NomePipe;
     public int TimeoutConexaoMs { get; set; } = 2000;

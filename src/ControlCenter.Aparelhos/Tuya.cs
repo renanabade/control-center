@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 
-namespace WinControl.Services;
+namespace ControlCenter.Aparelhos;
 
 /// <summary>
 /// Protocolo local Tuya (TCP 6668). 3.3: quadros 0x55AA, AES-128-ECB com a local_key, CRC32.
@@ -25,6 +25,9 @@ public static class Tuya
 
     private static readonly uint[] CrcTable = BuildCrcTable();
     private static uint _seq;
+
+    /// <summary>Para onde vão os avisos: cada programa que usa a biblioteca tem o próprio log.</summary>
+    public static Action<string> Registrar { get; set; } = _ => { };
 
     private static uint[] BuildCrcTable()
     {
@@ -370,11 +373,11 @@ public static class Tuya
                         if (LerAviso(pkt) is var (id, ip, ver))
                         {
                             try { aoOuvir(id, ip, ver); }
-                            catch (Exception e) { Log.Write($"erro ao tratar aviso de lampada: {e.Message}"); }
+                            catch (Exception e) { Registrar($"erro ao tratar aviso de lampada: {e.Message}"); }
                         }
                     }
                 }
-                catch (SocketException e) { Log.Write($"Avisos das lampadas: porta {porta} indisponivel ({e.Message})"); }
+                catch (SocketException e) { Registrar($"Avisos das lampadas: porta {porta} indisponivel ({e.Message})"); }
             }) { IsBackground = true, Name = $"avisos-{porta}" }.Start();
         }
     }

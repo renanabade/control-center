@@ -25,6 +25,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public int PedidosPorMinuto { get; init; } = 100_000;
     /// <summary>Troca a ponte, para simular o app fechado ou um defeito.</summary>
     public IPonte? Ponte { get; init; }
+    /// <summary>Configuração a mais, ou por cima da padrão.</summary>
+    public Dictionary<string, string?> Config { get; init; } = [];
+    public Action<IServiceCollection>? Servicos { get; init; }
+
+    public string Pasta => _pasta;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -38,10 +43,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             ["Autenticacao:ChaveJwt"] = "chave-so-para-os-testes-com-mais-de-32-bytes",
             ["Limites:LoginPorMinuto"] = LoginPorMinuto.ToString(),
             ["Limites:PedidosPorMinuto"] = PedidosPorMinuto.ToString(),
-        }));
+        }).AddInMemoryCollection(Config));
         builder.ConfigureTestServices(services =>
         {
             if (Ponte != null) services.AddSingleton(Ponte);
+            Servicos?.Invoke(services);
         });
     }
 

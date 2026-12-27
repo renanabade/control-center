@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using ControlCenter.Aparelhos;
 
 namespace WinControl.Services;
 
@@ -431,6 +432,7 @@ public static class Lamp
         if (!_ouvindo && Todas.Count > 0)
         {
             _ouvindo = true;
+            Tuya.Registrar = Log.Write;
             Tuya.Ouvir(AoOuvir);
         }
         if (Todas.Count == 0) Log.Write($"Nenhuma lampada configurada -> Configuracoes > Lampada ({AppPaths.Lamp})");

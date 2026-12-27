@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/ControlCenter.Api/ControlCenter.Api.csproj" />
+    <Project Path="src/ControlCenter.Aparelhos/ControlCenter.Aparelhos.csproj" />
     <Project Path="src/ControlCenter.Contracts/ControlCenter.Contracts.csproj" />
     <Project Path="src/WinControl/WinControl.csproj">
       <Platform Solution="*|Any CPU" Project="x64" />
@@ -8,5 +9,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ControlCenter.Api.Tests/ControlCenter.Api.Tests.csproj" />
+    <Project Path="tests/WinControl.Tests/WinControl.Tests.csproj" />
   </Folder>
 </Solution>

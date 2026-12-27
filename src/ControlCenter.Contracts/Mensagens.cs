@@ -70,6 +70,12 @@ public sealed record AjusteDualSense(string? Cor, int? Intensidade, string? Modo
 
 public sealed record AjusteTv(bool? Ligada, bool? SoTv);
 
+/// <summary>Um botão da TV: ligar, desligar, pc, outro, volume_mais, volume_menos ou mudo.</summary>
+public sealed record ComandoTvCasa(string? Acao)
+{
+    public static readonly IReadOnlyList<string> Acoes = ["ligar", "desligar", "pc", "outro", "volume_mais", "volume_menos", "mudo"];
+}
+
 public sealed record AjusteAudio(string? Saida, bool? Proxima);
 
 public sealed record AjusteConsole(string? Launcher, bool? SoTv);

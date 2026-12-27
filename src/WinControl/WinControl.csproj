@@ -36,6 +36,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\ControlCenter.Aparelhos\ControlCenter.Aparelhos.csproj" />
     <ProjectReference Include="..\ControlCenter.Contracts\ControlCenter.Contracts.csproj" />
   </ItemGroup>
 

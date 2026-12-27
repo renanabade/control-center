@@ -1,6 +1,6 @@
 # ADR-001: Arquitetura de Automação por Voz (Alexa) e Separação Casa vs. PC
 
-- **Status**: Aceito
+- **Status**: Substituído em parte pelo [ADR-002](002-api-no-servidor.md)
 - **Data**: 2026-12-20
 
 ## Contexto

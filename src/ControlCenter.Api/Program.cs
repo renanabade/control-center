@@ -1,4 +1,6 @@
+using ControlCenter.Api.Alexa;
 using ControlCenter.Api.Autenticacao;
+using ControlCenter.Api.Casa;
 using ControlCenter.Api.Dados;
 using ControlCenter.Api.Endpoints;
 using ControlCenter.Api.Infra;
@@ -56,7 +58,28 @@ builder.Services.AddOptions<OpcoesPonte>().BindConfiguration(OpcoesPonte.Secao);
 builder.Services.AddSingleton<IPonte>(sp =>
     sp.GetRequiredService<IOptions<OpcoesPonte>>().Value.Modo.Equals("Simulada", StringComparison.OrdinalIgnoreCase)
         ? new PonteSimulada()
-        : ActivatorUtilities.CreateInstance<PontePipe>(sp));
+        : ActivatorUtilities.CreateInstance<PonteCasa>(sp,
+            sp.GetRequiredService<IOptions<OpcoesPonte>>().Value.Modo.Equals("Nenhuma", StringComparison.OrdinalIgnoreCase)
+                ? new PonteNenhuma()
+                : (IPonte)ActivatorUtilities.CreateInstance<PontePipe>(sp)));
+builder.Services.AddOptions<OpcoesCasa>().BindConfiguration(OpcoesCasa.Secao);
+builder.Services.AddSingleton<LampadasCasa>();
+builder.Services.AddSingleton<TvCasa>();
+builder.Services.AddHttpClient(TvCasa.Cliente, c => c.Timeout = TimeSpan.FromSeconds(2.5));
+
+// ---------------- Alexa ----------------
+builder.Services.AddOptions<OpcoesAlexa>().BindConfiguration(OpcoesAlexa.Secao);
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton(new RaizesAlexa(null));
+builder.Services.AddSingleton<VerificadorAlexa>();
+builder.Services.AddSingleton<HabilidadeAlexa>();
+builder.Services.AddHttpClient(VerificadorAlexa.Cliente, c =>
+    {
+        c.Timeout = TimeSpan.FromSeconds(3);
+        c.MaxResponseContentBufferSize = 64 * 1024;
+    })
+    // o endereço do certificado é conferido antes: seguir um redirecionamento desfaria essa conferência
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 
 // ---------------- histórico ----------------
 builder.Services.AddDbContext<HistoricoDb>((sp, o) =>
@@ -118,6 +141,7 @@ if (app.Configuration.GetValue("Swagger:Ativo", true))
 app.MapAuth();
 app.MapDispositivos();
 app.MapHistorico();
+app.MapAlexa();
 
 await app.RunAsync();
 return 0;

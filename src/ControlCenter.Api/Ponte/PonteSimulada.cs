@@ -57,6 +57,7 @@ public sealed class PonteSimulada : IPonte
         ComandosPonte.Estado => Estado(),
         ComandosPonte.Cenas => Cenas.Select(c => new Cena(c.Nome, Resumo(c), c.Nome == _cenaAtiva)).ToList(),
         ComandosPonte.AplicarCena => AplicarCena(Args<ArgsCena>(p).Nome),
+        ComandosPonte.LampadaEstado => Lampada(),
         ComandosPonte.LampadaEnergia => Energia(Args<AjusteEnergia>(p).Ligada!.Value),
         ComandosPonte.LampadaAjustar => Ajustar(Args<AjusteLampada>(p)),
         ComandosPonte.LampadaTimer => Timer(Args<AjusteTimer>(p).Minutos!.Value),
@@ -65,6 +66,7 @@ public sealed class PonteSimulada : IPonte
         ComandosPonte.LuzNoturna => DefinirLuzNoturna(Args<AjusteLuzNoturna>(p).Ligada!.Value),
         ComandosPonte.DualSense => AjustarDualSense(Args<AjusteDualSense>(p)),
         ComandosPonte.Tv => AjustarTv(Args<AjusteTv>(p)),
+        ComandosPonte.TvCasa => BotaoTv(Args<ComandoTvCasa>(p)),
         ComandosPonte.Audio => AjustarAudio(Args<AjusteAudio>(p)),
         ComandosPonte.Console => AjustarConsole(Args<AjusteConsole>(p)),
         _ => throw new PonteException(ErrosPonte.Invalido, $"Comando desconhecido: {p.Comando}"),
@@ -197,6 +199,12 @@ public sealed class PonteSimulada : IPonte
             if (soTv) _tvLigada = true;
         }
         return Tv();
+    }
+
+    private bool BotaoTv(ComandoTvCasa a)
+    {
+        if (a.Acao is "ligar" or "desligar") _tvLigada = a.Acao == "ligar";
+        return true;
     }
 
     private EstadoAudio AjustarAudio(AjusteAudio a)
