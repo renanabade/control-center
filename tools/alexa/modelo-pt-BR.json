@@ -1,0 +1,55 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "minha central",
+      "intents": [
+        { "name": "AMAZON.HelpIntent", "samples": [] },
+        { "name": "AMAZON.StopIntent", "samples": [] },
+        { "name": "AMAZON.CancelIntent", "samples": [] },
+        { "name": "AMAZON.NavigateHomeIntent", "samples": [] },
+        { "name": "AMAZON.FallbackIntent", "samples": [] },
+        { "name": "TvLigarIntent", "slots": [], "samples": ["ligar a tv", "ligar tv", "liga a tv", "ligue a tv"] },
+        { "name": "TvDesligarIntent", "slots": [], "samples": ["desligar a tv", "desligar tv", "desliga a tv", "desligue a tv"] },
+        {
+          "name": "TvHdmiIntent",
+          "slots": [{ "name": "entrada", "type": "ENTRADA_TV" }],
+          "samples": ["mudar a tv para {entrada}", "mudar tv para {entrada}", "colocar a tv no {entrada}", "tv no {entrada}"]
+        },
+        {
+          "name": "TvVolumeIntent",
+          "slots": [{ "name": "acao", "type": "ACAO_VOLUME" }],
+          "samples": ["{acao} o volume da tv", "{acao} volume da tv", "deixar a tv no {acao}"]
+        },
+        {
+          "name": "LampadaIntent",
+          "slots": [{ "name": "acao", "type": "ACAO_LUZ" }],
+          "samples": ["{acao} a luz", "{acao} a lâmpada", "{acao} as luzes", "{acao} luz"]
+        },
+        { "name": "ModoTvIntent", "slots": [], "samples": ["modo tv", "modo só tv", "ativar modo tv", "ativar o modo tv"] },
+        {
+          "name": "ModoConsoleIntent",
+          "slots": [{ "name": "launcher", "type": "LAUNCHER" }],
+          "samples": ["abrir {launcher}", "abrir o {launcher}", "abrir a {launcher}", "abrir {launcher} na tv", "{launcher} modo console", "{launcher} do modo console"]
+        },
+        {
+          "name": "AplicarCenaIntent",
+          "slots": [{ "name": "cena", "type": "CENA" }],
+          "samples": ["cena {cena}", "aplicar cena {cena}", "aplicar a cena {cena}", "colocar a cena {cena}"]
+        },
+        {
+          "name": "TrocarAudioIntent",
+          "slots": [{ "name": "saida", "type": "SAIDA_AUDIO" }],
+          "samples": ["trocar áudio", "trocar o áudio", "trocar áudio para {saida}", "trocar o áudio para {saida}", "som no {saida}", "som na {saida}"]
+        }
+      ],
+      "types": [
+        { "name": "ENTRADA_TV", "values": [{ "name": { "value": "pc", "synonyms": ["computador", "notebook", "hdmi dois"] } }, { "name": { "value": "fire stick", "synonyms": ["fire tv", "hdmi um"] } }] },
+        { "name": "ACAO_VOLUME", "values": [{ "name": { "value": "aumentar", "synonyms": ["aumenta", "subir", "mais"] } }, { "name": { "value": "baixar", "synonyms": ["baixa", "abaixar", "diminuir", "menos"] } }, { "name": { "value": "mudo", "synonyms": ["silenciar"] } }] },
+        { "name": "ACAO_LUZ", "values": [{ "name": { "value": "acender", "synonyms": ["acende", "acenda", "ligar", "liga", "ligue"] } }, { "name": { "value": "apagar", "synonyms": ["apaga", "apague", "desligar", "desliga", "desligue"] } }] },
+        { "name": "LAUNCHER", "values": [{ "name": { "value": "xbox" } }, { "name": { "value": "steam" } }, { "name": { "value": "alternar", "synonyms": ["trocar"] } }, { "name": { "value": "sair", "synonyms": ["fechar"] } }] },
+        { "name": "CENA", "values": [{ "name": { "value": "trabalho" } }, { "name": { "value": "noite" } }, { "name": { "value": "filme" } }] },
+        { "name": "SAIDA_AUDIO", "values": [{ "name": { "value": "echo dot" } }, { "name": { "value": "tv" } }, { "name": { "value": "notebook" } }, { "name": { "value": "fone" } }] }
+      ]
+    }
+  }
+}

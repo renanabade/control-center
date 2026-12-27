@@ -52,7 +52,7 @@ DisplayPort/HDMI que está ativa.
 
 ## Atalhos de teclado
 
-- **Não disparam:** confira em **Configurações → Aparelhos** se o atalho não está desligado. Ele só funciona com o app aberto.
+- **Não disparam:** confira em **Configurações → Atalhos e comandos** se o atalho está na lista, com as teclas preenchidas. Ele só funciona com o app aberto.
 - **Disparam junto com outro programa:** o app não bloqueia a tecla, então o outro programa também a recebe. Escolha
   outra combinação.
 

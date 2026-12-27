@@ -1,0 +1,56 @@
+<Page
+    x:Class="WinControl.Pages.ConfigAtalhosPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent">
+
+    <ScrollViewer>
+        <StackPanel Padding="28,24" Spacing="14" MaxWidth="720" HorizontalAlignment="Left">
+            <TextBlock Text="Atalhos e comandos" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <InfoBar x:Name="Aviso" IsClosable="True" />
+
+            <Border Style="{StaticResource ConfigCardStyle}">
+                <StackPanel Spacing="12" MinWidth="560">
+                    <TextBlock Text="Teclado" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="Escolha a ação, clique no campo e aperte a combinação. Funciona com qualquer programa aberto. Esc cancela." />
+                    <StackPanel x:Name="Teclado" Spacing="8" />
+                    <Button Content="Novo atalho" Click="NovoAtalho_Click" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource ConfigCardStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Controle (DualSense)" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="Mute é o botão do microfone. Enquanto ele está apertado, estes botões não chegam ao jogo pela emulação. Mute + R1 ou L1 é sempre o Alt+Tab." />
+                    <StackPanel x:Name="Controle" Spacing="8" />
+                    <Button Content="Restaurar os de fábrica" Click="RestaurarGestos_Click" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource ConfigCardStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Meus comandos" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="Abra um programa, uma pasta ou um site. Depois de salvo, o comando pode virar atalho, gesto do controle ou bloco do painel." />
+                    <StackPanel x:Name="Comandos" Spacing="8" />
+                    <TextBox x:Name="NomeComando" Header="Nome" PlaceholderText="Abrir o Spotify" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="AlvoComando" Header="Programa, pasta ou site" PlaceholderText="C:\Jogos\jogo.exe ou https://…" />
+                        <Button Grid.Column="1" Content="Procurar" VerticalAlignment="Bottom" Click="Procurar_Click" />
+                    </Grid>
+                    <TextBox x:Name="ArgumentosComando" Header="Argumentos (opcional)" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="SalvarComando" Content="Adicionar comando" Style="{StaticResource AccentButtonStyle}" Click="SalvarComando_Click" />
+                        <Button x:Name="CancelarComando" Content="Cancelar" Click="CancelarComando_Click" Visibility="Collapsed" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

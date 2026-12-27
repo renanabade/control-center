@@ -274,7 +274,10 @@ public sealed partial class ConfigCenasPage : Page
             }
             lista.Add(new JsonObject { ["nome"] = nome.Text.Trim(), ["brilho"] = (int)brilho.Value, ["temperatura"] = (int)temp.Value });
         }
+        var antes = Conforto.Predefinicoes;
         Conforto.Definir("predefinicoes", lista);
+        // as linhas são fixas: a mesma posição com outro nome é a mesma predefinição
+        for (int i = 0; i < Math.Min(antes.Count, lista.Count); i++) Acoes.Renomear("lampada.pre:" + antes[i].Nome, "lampada.pre:" + Conforto.Predefinicoes[i].Nome);
         Avisar(InfoBarSeverity.Success, "Predefinições salvas.");
     }
 

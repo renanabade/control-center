@@ -6,7 +6,9 @@ namespace WinControl.Services;
 public static class AppPaths
 {
     public static readonly string Dir =
-        Directory.CreateDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "win-control")).FullName;
+        // a variável serve para desenvolver e testar sem encostar na configuração de verdade
+        Directory.CreateDirectory(Environment.GetEnvironmentVariable("CONTROL_CENTER_DIR") is { Length: > 0 } outra ? outra
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "win-control")).FullName;
 
     public static string Lamp => Path.Combine(Dir, "lamp_config.json");
     public static string Conforto => Path.Combine(Dir, "conforto.json");

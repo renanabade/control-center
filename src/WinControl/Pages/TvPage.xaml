@@ -1,0 +1,94 @@
+<Page
+    x:Class="WinControl.Pages.TvPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent">
+
+    <Page.Resources>
+        <!-- botões do controle remoto: segurar repete -->
+        <Style x:Key="TeclaStyle" TargetType="RepeatButton" BasedOn="{StaticResource DefaultRepeatButtonStyle}">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Delay" Value="400" />
+            <Setter Property="Interval" Value="160" />
+        </Style>
+    </Page.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Padding="8,12,20,8">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button Style="{StaticResource SubtleButtonStyle}" Padding="10,8" Click="Back_Click" ToolTipService.ToolTip="Voltar">
+                    <FontIcon Glyph="&#xE76B;" FontSize="12" />
+                </Button>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="Titulo" Text="TV" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock x:Name="Status" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </StackPanel>
+            <Button HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource SubtleButtonStyle}" Padding="8,6"
+                    Click="Configurar_Click" ToolTipService.ToolTip="Configurar a TV">
+                <FontIcon Glyph="&#xE713;" FontSize="14" />
+            </Button>
+        </Grid>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Padding="20,4,20,20" Spacing="16">
+                <TextBlock x:Name="Erro" TextWrapping="Wrap" Visibility="Collapsed" Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+
+                <Grid ColumnSpacing="28">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- controle remoto -->
+                    <Grid ColumnSpacing="6" RowSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                        </Grid.RowDefinitions>
+                        <RepeatButton Tag="Back" Click="Tecla_Click" Style="{StaticResource TeclaStyle}" ToolTipService.ToolTip="Voltar" AutomationProperties.Name="Voltar na TV"><FontIcon Glyph="&#xE72B;" FontSize="16" /></RepeatButton>
+                        <RepeatButton Grid.Column="1" Tag="Up" Click="Tecla_Click" Style="{StaticResource TeclaStyle}" AutomationProperties.Name="Cima"><FontIcon Glyph="&#xE70E;" FontSize="16" /></RepeatButton>
+                        <RepeatButton Grid.Column="2" Tag="Home" Click="Tecla_Click" Style="{StaticResource TeclaStyle}" ToolTipService.ToolTip="Início" AutomationProperties.Name="Início"><FontIcon Glyph="&#xE80F;" FontSize="16" /></RepeatButton>
+                        <RepeatButton Grid.Row="1" Tag="Left" Click="Tecla_Click" Style="{StaticResource TeclaStyle}" AutomationProperties.Name="Esquerda"><FontIcon Glyph="&#xE76B;" FontSize="16" /></RepeatButton>
+                        <RepeatButton Grid.Row="1" Grid.Column="1" Tag="Select" Click="Tecla_Click" Style="{StaticResource TeclaStyle}" Content="OK" />
+                        <RepeatButton Grid.Row="1" Grid.Column="2" Tag="Right" Click="Tecla_Click" Style="{StaticResource TeclaStyle}" AutomationProperties.Name="Direita"><FontIcon Glyph="&#xE76C;" FontSize="16" /></RepeatButton>
+                        <RepeatButton Grid.Row="2" Tag="InstantReplay" Click="Tecla_Click" Style="{StaticResource TeclaStyle}" ToolTipService.ToolTip="Voltar alguns segundos" AutomationProperties.Name="Voltar alguns segundos"><FontIcon Glyph="&#xE777;" FontSize="16" /></RepeatButton>
+                        <RepeatButton Grid.Row="2" Grid.Column="1" Tag="Down" Click="Tecla_Click" Style="{StaticResource TeclaStyle}" AutomationProperties.Name="Baixo"><FontIcon Glyph="&#xE70D;" FontSize="16" /></RepeatButton>
+                        <RepeatButton Grid.Row="2" Grid.Column="2" Tag="Info" Click="Tecla_Click" Style="{StaticResource TeclaStyle}" ToolTipService.ToolTip="Opções (*)" AutomationProperties.Name="Opções"><FontIcon Glyph="&#xE712;" FontSize="16" /></RepeatButton>
+                        <RepeatButton Grid.Row="3" Tag="Rev" Click="Tecla_Click" Style="{StaticResource TeclaStyle}" AutomationProperties.Name="Retroceder"><FontIcon Glyph="&#xEB9E;" FontSize="16" /></RepeatButton>
+                        <RepeatButton Grid.Row="3" Grid.Column="1" Tag="Play" Click="Tecla_Click" Style="{StaticResource TeclaStyle}" ToolTipService.ToolTip="Tocar ou pausar" AutomationProperties.Name="Tocar ou pausar"><FontIcon Glyph="&#xE768;" FontSize="16" /></RepeatButton>
+                        <RepeatButton Grid.Row="3" Grid.Column="2" Tag="Fwd" Click="Tecla_Click" Style="{StaticResource TeclaStyle}" AutomationProperties.Name="Avançar"><FontIcon Glyph="&#xEB9D;" FontSize="16" /></RepeatButton>
+                        <RepeatButton Grid.Row="4" Tag="VolumeDown" Click="Tecla_Click" Style="{StaticResource TeclaStyle}" ToolTipService.ToolTip="Baixar o volume" AutomationProperties.Name="Baixar o volume"><FontIcon Glyph="&#xE993;" FontSize="16" /></RepeatButton>
+                        <RepeatButton Grid.Row="4" Grid.Column="1" Tag="VolumeMute" Click="Tecla_Click" Style="{StaticResource TeclaStyle}" ToolTipService.ToolTip="Mudo" AutomationProperties.Name="Mudo"><FontIcon Glyph="&#xE74F;" FontSize="16" /></RepeatButton>
+                        <RepeatButton Grid.Row="4" Grid.Column="2" Tag="VolumeUp" Click="Tecla_Click" Style="{StaticResource TeclaStyle}" ToolTipService.ToolTip="Aumentar o volume" AutomationProperties.Name="Aumentar o volume"><FontIcon Glyph="&#xE995;" FontSize="16" /></RepeatButton>
+                    </Grid>
+
+                    <!-- o que mexe na TV e no PC ao mesmo tempo -->
+                    <StackPanel x:Name="Modos" Grid.Column="1" Spacing="6" />
+                </Grid>
+
+                <StackPanel Spacing="8">
+                    <Grid>
+                        <TextBlock Text="Entradas e aplicativos" VerticalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <HyperlinkButton x:Name="Atualizar" Content="Atualizar a lista" HorizontalAlignment="Right" Padding="8,4" Click="Atualizar_Click" />
+                    </Grid>
+                    <Grid x:Name="Apps" ColumnSpacing="8" RowSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                    </Grid>
+                    <TextBlock x:Name="SemApps" Text="Com a TV ligada, clique em Atualizar a lista." Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

@@ -13,7 +13,7 @@
                 <StackPanel Spacing="12">
                     <TextBlock Text="Cenas" Style="{StaticResource BodyStrongTextBlockStyle}" />
                     <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                               Text="Uma cena nunca acende uma lâmpada apagada: o ajuste fica combinado para o próximo ligar. O painel mostra as 4 primeiras." />
+                               Text="Uma cena nunca acende uma lâmpada apagada: o ajuste fica combinado para o próximo ligar. Todas aparecem no painel, e cada uma pode ter um atalho." />
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition />

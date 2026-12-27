@@ -35,12 +35,12 @@ public static class SelfTest
             }
             finally { Directory.Delete(temp, recursive: true); }
             // o que vira opção: atalhos sem hardware, monitores do PC que está rodando
-            bool atalhosOk = Hotkeys.Ler("Ctrl+Alt+R") is { Ctrl: true, Alt: true, Shift: false, Win: false, Vk: 'R' }
-                && Hotkeys.Ler("Win+Ctrl+Shift+D") is { Win: true, Ctrl: true, Shift: true, Vk: 'D' }
-                && Hotkeys.Ler("Ctrl+F5") is { Vk: 0x74 }
-                && Hotkeys.Texto(Hotkeys.Ler("Ctrl+Alt+R")!.Value) == "Ctrl+Alt+R"
-                && Hotkeys.Texto(Hotkeys.Ler("Ctrl+F5")!.Value) == "Ctrl+F5"
-                && Hotkeys.Ler("R") == null && Hotkeys.Ler("") == null && Hotkeys.Ler("Ctrl+") == null;
+            bool atalhosOk = Teclas.Ler("Ctrl+Alt+R") is { Ctrl: true, Alt: true, Shift: false, Win: false, Vk: 'R' }
+                && Teclas.Ler("Win+Ctrl+Shift+D") is { Win: true, Ctrl: true, Shift: true, Vk: 'D' }
+                && Teclas.Ler("Ctrl+F5") is { Vk: 0x74 }
+                && Teclas.Ler("Ctrl+Alt+R").ToString() == "Ctrl+Alt+R"
+                && Teclas.Ler("Ctrl+F5").ToString() == "Ctrl+F5"
+                && Teclas.Ler("R") == null && Teclas.Ler("") == null && Teclas.Ler("Ctrl+") == null;
             P($"ATALHOS leitura={atalhosOk} (esperado True)");
             P($"MONITORES {string.Join(", ", Rotation.Listar().Select(t => $"{t.Nome}={t.Id}"))} | escolhido='{Conforto.Texto("monitor_girar")}'");
             P($"TELAS {string.Join(", ", TelasLigadas.Listar().Select(t => $"{t.Nome}={t.Id}:{(t.Ligada ? "ligada" : "desligada")}"))} | atalho='{Conforto.Texto("tela_alternar")}'");

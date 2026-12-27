@@ -8,6 +8,11 @@ services:
       Autenticacao__Usuario: ${CC_USUARIO:-admin}
       Autenticacao__SenhaHash: ${CC_SENHA_HASH:?defina CC_SENHA_HASH no .env}
       Autenticacao__ChaveJwt: ${CC_CHAVE_JWT:?defina CC_CHAVE_JWT no .env}
+      # Simulada: aparelhos de mentira. Nenhuma: o servidor da casa, com TV e lâmpadas de verdade e sem o PC
+      Ponte__Modo: ${CC_PONTE_MODO:-Simulada}
+      Casa__Lampadas: ${CC_CASA_LAMPADAS:-false}
+      Casa__RokuIp: ${CC_ROKU_IP:-}
+      Alexa__SkillId: ${CC_ALEXA_SKILL_ID:-}
     volumes:
       - dados:/data
 

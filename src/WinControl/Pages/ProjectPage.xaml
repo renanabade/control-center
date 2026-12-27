@@ -17,7 +17,7 @@
                 <FontIcon Glyph="&#xE76B;" FontSize="12" />
             </Button>
             <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="Projetar" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock Text="Telas" Style="{StaticResource BodyStrongTextBlockStyle}" />
                 <TextBlock Text="O mesmo do Win+P e do Fn+F7. Se algo der errado, o Win+P sempre desfaz."
                            Style="{StaticResource CaptionTextBlockStyle}"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -41,7 +41,7 @@
                             <TextBlock Text="Só a tela do PC" HorizontalAlignment="Center" />
                             <TextBlock Text="Apaga os monitores; fica só o notebook" TextWrapping="Wrap" TextAlignment="Center"
                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                       Opacity="0.75" />
                         </StackPanel>
                     </ToggleButton>
 
@@ -52,7 +52,7 @@
                             <TextBlock Text="Estender" HorizontalAlignment="Center" />
                             <TextBlock Text="Todas as telas ligadas" TextWrapping="Wrap" TextAlignment="Center"
                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                       Opacity="0.75" />
                         </StackPanel>
                     </ToggleButton>
 
@@ -63,14 +63,14 @@
                             <TextBlock Text="Só a segunda tela" HorizontalAlignment="Center" />
                             <TextBlock Text="Apaga o notebook; ficam os monitores" TextWrapping="Wrap" TextAlignment="Center"
                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                       Opacity="0.75" />
                         </StackPanel>
                     </ToggleButton>
                 </Grid>
 
                 <!-- uma chave por tela: desligar aqui é o "Desconectar esta tela" do Windows, e vale até ligar de novo -->
                 <StackPanel Padding="20,4,20,16" Spacing="2">
-                    <TextBlock Text="Telas" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock Text="Ligar e desligar" Style="{StaticResource BodyStrongTextBlockStyle}" />
                     <TextBlock Text="Desligada aqui, a tela continua no cabo, mas o Windows não manda nada para ela."
                                TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

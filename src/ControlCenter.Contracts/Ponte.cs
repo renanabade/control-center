@@ -9,6 +9,7 @@ public static class ComandosPonte
     public const string Estado = "estado";
     public const string Cenas = "cenas";
     public const string AplicarCena = "cena.aplicar";
+    public const string LampadaEstado = "lampada.estado";
     public const string LampadaEnergia = "lampada.energia";
     public const string LampadaAjustar = "lampada.ajustar";
     public const string LampadaTimer = "lampada.timer";
@@ -17,6 +18,8 @@ public static class ComandosPonte
     public const string LuzNoturna = "aparencia.luz_noturna";
     public const string DualSense = "dualsense.ajustar";
     public const string Tv = "tv.ajustar";
+    /// <summary>A TV em si, direto na rede e sem o PC. "tv.ajustar" é a TV como tela do Windows.</summary>
+    public const string TvCasa = "casa.tv";
     public const string Audio = "audio.ajustar";
     public const string Console = "console.ajustar";
 }

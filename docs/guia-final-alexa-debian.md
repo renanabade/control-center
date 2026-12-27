@@ -1,97 +1,82 @@
-# Guia Final — API Windows + Alexa Skill no Debian + Checklist
+# Guia final: API no Debian, Alexa Skill e checklist
 
-Tudo o que você precisa para colocar em produção o que ficou pronto no código (seguindo o [ADR-001](adr/001-arquitetura-alexa-debian.md)).
+Como colocar no ar o que está pronto no código, seguindo o [ADR-002](adr/002-api-no-servidor.md).
 
----
+| Comando | Precisa do PC? | Situação |
+|---|---|---|
+| TV: ligar, desligar, entrada, volume | não | pronto |
+| Lâmpadas: acender, apagar | não | pronto |
+| Modo TV, Xbox/Steam, cenas, áudio | sim | pelo servidor, só depois do WebSocket. Até lá a Alexa responde que o PC não está conectado. |
 
-## 1. Ativar a `ControlCenter.Api` como Serviço no Windows
+## 1. Subir a API no Debian
 
-No PC (`RENANBOOK`):
-- **Jeito rápido**: abra o painel do Control Center → **Configurações → API remota → Instalar** (aceite o UAC).
-- **Ou via PowerShell (Administrador)** dentro de `C:\Users\renan\Projects\control-center`:
-  ```powershell
-  .\tools\instalar-servico.ps1
-  ```
-- **Anote a senha gerada** (só o hash fica em `%ProgramData%\ControlCenter\api.settings.json`).
-- **Teste a partir do Debian**:
-  ```powershell
-  debian "curl -s http://RENANBOOK.local:5080/health/pronto"
-  ```
-  Deve responder **`Healthy`** (ou `Degraded` se o `WinControl.exe` estiver fechado).
-
----
-
-## 2. Subir o Alexa Skill Adapter no Debian (`notebook-srv`)
-
-Copie `tools/alexa-adapter/server.mjs` para `/opt/alexa-adapter/server.mjs` no Debian (Node.js ≥ 20, zero dependências):
+No servidor, com Docker:
 
 ```bash
-sudo mkdir -p /opt/alexa-adapter
-sudo cp server.mjs /opt/alexa-adapter/server.mjs
+git clone https://github.com/renanabade/control-center.git
+cd control-center
+cp .env.example .env
 ```
 
-Crie `/etc/systemd/system/alexa-adapter.service`:
-```ini
-[Unit]
-Description=Alexa Skill Adapter (Control Center)
-After=network-online.target
+Preencha o `.env`: usuário, hash da senha e chave do JWT, como explicado nele, e as quatro linhas do final:
 
-[Service]
-Type=simple
-User=renan
-Environment=PORT=5090
-Environment=ROKU_IP=192.168.15.3
-Environment=PC_API_URL=http://RENANBOOK.local:5080
-Environment=PC_API_USER=admin
-Environment=PC_API_PASS=SUA_SENHA_DA_API
-Environment=ALEXA_SKILL_ID=
-ExecStart=/usr/bin/node /opt/alexa-adapter/server.mjs
-Restart=always
-RestartSec=3
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Ative e teste localmente:
 ```bash
-sudo systemctl daemon-reload
-sudo systemctl enable --now alexa-adapter
-curl -s http://127.0.0.1:5090/health
+CC_PONTE_MODO=Nenhuma
+CC_CASA_LAMPADAS=true
+CC_ROKU_IP=192.168.0.30
+CC_ALEXA_SKILL_ID=
 ```
 
-### Expor via Cloudflare Tunnel (no Debian)
-No `/etc/cloudflared/config.yml` (ou painel Zero Trust da Cloudflare), adicione a rota:
+Copie para o servidor o `lamp_config.json` do PC (bandeja → **Abrir pasta de configuração**). Ele tem as chaves das
+lâmpadas: não o coloque no repositório. Deixe nele só as lâmpadas desta casa, cada uma com o `ip` preenchido, e reserve
+esses IPs no roteador, porque dentro do Docker a API não percebe quando eles mudam.
+
+```bash
+docker compose up -d --build
+docker compose cp lamp_config.json api:/data/lamp_config.json
+docker compose exec -u root api chown app:app /data/lamp_config.json
+docker compose restart api
+curl -s http://127.0.0.1:5080/health/pronto
+```
+
+Responde `Degraded` enquanto o PC não se conecta ao servidor. É o esperado.
+
+## 2. Expor só a rota da Alexa
+
+No `/etc/cloudflared/config.yml`, libere **apenas** `/alexa`. O login e o resto da API ficam só na rede de casa:
+
 ```yaml
 - hostname: alexa.renanabade.com
-  service: http://127.0.0.1:5090
+  path: ^/alexa$
+  service: http://127.0.0.1:5080
+- hostname: alexa.renanabade.com
+  service: http_status:404
 ```
-Reinicie `cloudflared` (`sudo systemctl restart cloudflared`). A `ControlCenter.Api` no Windows **continua isolada só na LAN**.
 
----
+Se o adapter antigo em Node (`alexa-adapter`) estiver instalado, desligue-o: ele aceitava pedidos sem conferir a origem.
 
-## 3. Cadastrar na Amazon Alexa Developer Console
+```bash
+sudo systemctl disable --now alexa-adapter
+sudo systemctl restart cloudflared
+```
 
-1. Crie uma **Custom Skill** (pt-BR), Endpoint **HTTPS** → `https://alexa.renanabade.com` (certificado: *"My development endpoint is a sub-domain of a domain that has a wildcard certificate"*).
-2. Copie a **Skill ID** e preencha `ALEXA_SKILL_ID` no serviço `systemd` do Debian (para recusar chamadas fora da sua Skill).
-3. Cadastre os intents (com frases de exemplo):
-   - **Casa (funciona 24/7 mesmo sem o PC)**:
-     - `TvLigarIntent` — *"ligar a tv"*
-     - `TvDesligarIntent` — *"desligar a tv"*
-     - `TvHdmiIntent` (slot `entrada`) — *"mudar tv para {entrada}"* (`pc` / `hdmi 2` / `firestick`)
-     - `TvVolumeIntent` (slot `acao`) — *"{acao} volume da tv"* (`subir` / `baixar` / `mudo`)
-   - **PC (via `ControlCenter.Api`, timeout 2,5 s + `Idempotency-Key = requestId`)**:
-     - `ModoTvIntent` — *"modo tv"* / *"modo só tv"*
-     - `ModoConsoleIntent` (slot `launcher`) — *"abrir {launcher} na tv"* (`xbox` / `steam` / `alternar` / `sair`)
-     - `AplicarCenaIntent` (slot `cena`) — *"cena {cena}"* (`Trabalho` / `Noite` / `Filme`)
-     - `TrocarAudioIntent` (slot `saida`, opcional) — *"trocar áudio"* / *"som no {saida}"*
-     - `LampadaIntent` (slot `acao`) — *"{acao} a lâmpada"* (`ligar` / `desligar`)
+## 3. Criar a skill
+
+1. No [console da Alexa](https://developer.amazon.com/alexa/console/ask), crie uma **Custom Skill** em português (Brasil).
+2. Em **JSON Editor**, importe `tools/alexa/modelo-pt-BR.json`. Ajuste nele as cenas e as saídas de áudio para os seus nomes.
+3. Em **Endpoint**, escolha HTTPS, `https://alexa.renanabade.com/alexa`, e o tipo de certificado que corresponde ao do seu
+   domínio.
+4. Copie o **Skill ID** para `CC_ALEXA_SKILL_ID` e rode `docker compose up -d`. Sem ele, a rota `/alexa` nem existe.
+5. Compile o modelo e teste: *"Alexa, abrir minha central"* e depois *"acender a luz"*.
+
+A API recusa com `400` o que não vier assinado pela Amazon, tiver mais de 150 segundos ou for de outra skill. O motivo
+aparece em `docker compose logs api`, e os comandos aceitos ficam no histórico com o usuário `alexa`.
 
 ---
 
 ## 4. Webhooks (opcional) e SSE em tempo real
 
-- **SSE (Server-Sent Events)**: conecte em `GET http://RENANBOOK.local:5080/api/v1/eventos` com `Authorization: Bearer <token>`. Recebe `event: estado` inicial e `event: comando` a cada alteração.
+- **SSE (Server-Sent Events)**: conecte em `GET http://<endereço da API>:5080/api/v1/eventos` com `Authorization: Bearer <token>`. Recebe `event: estado` inicial e `event: comando` a cada alteração.
 - **Webhooks assinados (`HMAC-SHA256`)**: adicione em `%ProgramData%\ControlCenter\api.settings.json` e reinicie o serviço:
   ```json
   "Webhooks": {

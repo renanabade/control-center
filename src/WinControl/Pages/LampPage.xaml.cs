@@ -12,7 +12,6 @@ public sealed partial class LampPage : Page
 {
     // sobrevive ao painel fechar: quem controla sempre as mesmas duas não precisa marcar de novo. Null: todas as daqui.
     private static HashSet<string>? _marcadas;
-    private const int AlturaFileira = 44;
 
     private bool _updating = true;   // ignora eventos enquanto o XAML ainda está sendo montado
     private bool _refreshQueued;
@@ -25,29 +24,35 @@ public sealed partial class LampPage : Page
     {
         InitializeComponent();
         _updating = false;
-        Loaded += (_, _) => { Bus.Changed += OnHub; Refresh(); PedirAltura(); };
-        Unloaded += (_, _) => { Bus.Changed -= OnHub; App.Panel?.AjustarAltura(0); };
+        Loaded += (_, _) => { Bus.Changed += OnHub; Refresh(); };
+        Unloaded += (_, _) => Bus.Changed -= OnHub;
     }
 
-    // cada fileira de lâmpadas precisa de espaço próprio: sem isto, a parte de baixo da página ficava cortada
-    /// <summary>Os quatro botões mostram o que está nas configurações. Sobrando botão, ele some.</summary>
+    private string _presetsSig = "";
+
     private void MontarPredefinicoes()
     {
         var lista = Conforto.Predefinicoes;
-        var botoes = Presets.Children.OfType<Button>().ToList();
-        for (int i = 0; i < botoes.Count; i++)
+        string sig = string.Join("|", lista);
+        if (sig == _presetsSig) return;
+        _presetsSig = sig;
+        Presets.Children.Clear();
+        Presets.RowDefinitions.Clear();
+        for (int i = 0; i < lista.Count; i++)
         {
-            botoes[i].Visibility = i < lista.Count ? Visibility.Visible : Visibility.Collapsed;
-            if (i >= lista.Count) continue;
-            botoes[i].Tag = $"{lista[i].Brilho},{lista[i].Temperatura}";
-            var textos = ((StackPanel)botoes[i].Content).Children.OfType<TextBlock>().ToList();
-            textos[0].Text = lista[i].Nome;
-            textos[1].Text = $"{lista[i].Brilho}%";
+            var p = lista[i];
+            if (i % 2 == 0) Presets.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var nome = new TextBlock { Text = p.Nome, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            var brilho = Rotulo($"{p.Brilho}%");
+            brilho.HorizontalAlignment = HorizontalAlignment.Center;
+            brilho.Opacity = 0.7;
+            var botao = new Button { Tag = $"{p.Brilho},{p.Temperatura}", HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(4, 8, 4, 8), Content = new StackPanel { Children = { nome, brilho } } };
+            botao.Click += Preset_Click;
+            Grid.SetRow(botao, i / 2);
+            Grid.SetColumn(botao, i % 2);
+            Presets.Children.Add(botao);
         }
     }
-
-    private void PedirAltura() =>
-        App.Panel?.AjustarAltura(Lamp.Aqui.Count > 1 ? Chips.RowDefinitions.Count * AlturaFileira : 0);
 
     private void OnHub()
     {
@@ -76,10 +81,7 @@ public sealed partial class LampPage : Page
         _todas = null;
         Chips.Visibility = aqui.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
         if (aqui.Count < 2)
-        {
-            PedirAltura();
             return;
-        }
 
         const int porLinha = 6;
         int total = aqui.Count + 1;
@@ -113,7 +115,6 @@ public sealed partial class LampPage : Page
             Posicionar(chip, i + 1, porLinha);
             _chips[id] = (nome, luz, botao);
         }
-        PedirAltura();
     }
 
     private static TextBlock Rotulo(string texto) => new()

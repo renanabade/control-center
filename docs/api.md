@@ -99,6 +99,7 @@ curl -X POST http://PC:5080/api/v1/cenas/Noite/aplicar -H "Authorization: Bearer
 | `PATCH /dispositivos/dualsense` | `{"cor": "#FF0000", "intensidade": 60, "modo": "xbox360", "automatico": false}` |
 | `GET /dispositivos/tv` | Estado da integração com a TV Roku (`telaLigada`, `modoSoTv`, `launcherAtivo`). |
 | `PUT /dispositivos/tv` | `{"ligada": true, "soTv": true}` (liga/desliga TV e modo Só TV). |
+| `POST /casa/tv` | Um botão da TV, direto na rede e sem o PC: `{"acao": "ligar"}`, `desligar`, `pc`, `outro`, `volume_mais`, `volume_menos` ou `mudo`. Exige `Casa:RokuIp`. |
 | `GET /dispositivos/audio` | Saída de áudio atual e lista de saídas configuradas. |
 | `PUT /dispositivos/audio` | `{"saida": "Echo Dot"}` ou `{"proxima": true}` (não enviar ambos). |
 | `POST /dispositivos/console` | `{"launcher": "xbox"|"steam"|"alternar"|"sair", "soTv": true}`. |
@@ -106,6 +107,14 @@ curl -X POST http://PC:5080/api/v1/cenas/Noite/aplicar -H "Authorization: Bearer
 | `GET /historico` | Comandos executados. Parâmetros: `pagina`, `tamanhoPagina` (até 100), `acao`, `sucesso`, `de`, `ate`. |
 
 Fora de `/api/v1`, e sem token: `/health` (o processo responde) e `/health/pronto` (banco e app da bandeja).
+
+`POST /alexa` também fica fora, e só existe com `Alexa:SkillId` configurado. É a única rota feita para a internet: confere
+a assinatura da Amazon, o id da skill e o horário de cada pedido. Veja o [guia](guia-final-alexa-debian.md).
+
+### Sem o PC
+
+Com `Ponte:Modo=Nenhuma`, `Casa:Lampadas=true` e `Casa:RokuIp`, a API controla as lâmpadas e a TV direto pela rede. As rotas
+da lâmpada são as mesmas, e valem para todas as do `lamp_config.json` na pasta de dados. As rotas do PC respondem `503`.
 
 ### Comportamentos que valem conhecer
 

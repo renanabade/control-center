@@ -5,9 +5,12 @@ Quase tudo se ajusta em bandeja → **Configurações**, sem editar arquivo.
 | Aba | O que tem |
 |---|---|
 | **Geral** | Iniciar com o Windows, tema seguindo a Luz Noturna, telas juntas, agenda ativa, [levar para outro PC](outro-pc.md), abrir a pasta e o log. |
-| **Lâmpada** | Guia para buscar as lâmpadas da conta, adicionar, editar ou remover, a rede de cada uma, testar a conexão. Veja [lampada.md](lampada.md). |
+| **Painel** | Quais blocos o painel mostra e em que ordem. |
+| **Atalhos e comandos** | Qualquer ação em qualquer combinação do teclado ou do DualSense, e os seus comandos (abrir programa, pasta ou site). |
+| **Lâmpadas** | Guia para buscar as lâmpadas da conta, adicionar, editar ou remover, a rede de cada uma, testar a conexão. Veja [lampada.md](lampada.md). |
 | **Cenas e agenda** | Editor de cenas, horários da agenda, predefinições da lâmpada e o que a Luz Noturna faz com as lâmpadas. |
-| **Aparelhos** | Monitor do giro e sentido, atalhos de teclado, modelos extras de periféricos, pastas de jogos e modo padrão. |
+| **TV e som** | Achar a TV Roku na rede, dizer qual tela e entrada são dela, e escolher as saídas de som. |
+| **Aparelhos** | Monitor do giro e sentido, tela que liga e desliga, modelos extras de periféricos, pastas de jogos e modo padrão. |
 | **API remota** | Instalar, ligar, desligar, deixar sempre ligada, trocar a senha e remover. Veja [api.md](api.md). |
 
 ## Arquivos
@@ -73,8 +76,10 @@ editar à mão, use bandeja → **Editar cenas e agenda**: o app percebe quando 
 | `telas_juntas` | Mexer no brilho de uma tela mexe em todas. |
 | `agenda_ativa` | Liga ou desliga a agenda. Em instalação nova, vem desligada e vazia. |
 | `monitor_girar`, `girar_sentido` | Qual monitor gira (ID do EDID) e para que lado (`90` ou `270`). Vazio com uma tela só: gira ela. |
-| `atalho_girar`, `atalho_tema`, `atalho_tela` | Atalhos, como `Ctrl+Alt+R`. Vazio: desligado. |
-| `tela_alternar` | Qual tela o `atalho_tela` liga e desliga (ID do EDID). Vazio: o atalho não faz nada. |
+| `atalhos` | Lista de `{"teclas": "Ctrl+Alt+R", "acao": "tela.girar"}`. As chaves antigas (`atalho_girar` e as outras quatro) são convertidas ao abrir o app. |
+| `painel` | Os blocos do painel, na ordem, pelo id da ação. |
+| `comandos` | Os seus comandos: `nome`, `alvo` (programa, pasta ou endereço) e `argumentos`. |
+| `tela_alternar` | Qual tela a ação "Ligar ou desligar uma tela" usa (ID do EDID). |
 | `predefinicoes` | Os botões da lâmpada: `nome`, `brilho`, `temperatura`. |
 | `luz_noturna_lampada`, `luz_noturna_brilho`, `luz_noturna_temperatura` | Se as lâmpadas acesas se ajustam quando a Luz Noturna liga, e para quanto. |
 | `api_ativa` | O app abre o pipe da [API](api.md). Sem esta chave, vale se o serviço está instalado. |
@@ -92,7 +97,7 @@ Todas são opcionais. O que não aparece não é alterado.
 | `luz_noturna` | `true` ou `false` | Liga ou desliga a Luz Noturna do Windows. |
 | `cena` | nome de uma cena | Só na agenda: aplica a cena inteira. |
 
-No painel aparecem as 4 primeiras cenas. No menu da bandeja aparecem todas. Os ícones conhecidos são Trabalho,
+Todas as cenas aparecem no painel e no menu da bandeja. Os ícones conhecidos são Trabalho,
 Noite e Filme; as outras cenas usam um ícone genérico.
 
 ## Outros arquivos

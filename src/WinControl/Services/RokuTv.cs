@@ -27,6 +27,9 @@ public static class RokuTv
         public string HdmiOutro { get; set; } = "tvinput.hdmi1";
         /// <summary>Opcional: nome da saída de áudio (AudioSel) ao ligar o modo TV.</summary>
         public string AudioTv { get; set; } = "";
+        public string Nome { get; set; } = "";
+        /// <summary>Apps e entradas que a TV informou: guardados para dar nome aos atalhos com ela desligada.</summary>
+        public List<AppTv> Apps { get; set; } = [];
     }
 
     public static Config Cfg { get; private set; } = new();
@@ -50,9 +53,80 @@ public static class RokuTv
     public static void Start()
     {
         Load();
-        if (!Cfg.Ativo) return;
+        IniciarVigia();
+    }
+
+    private static readonly object VigiaGate = new();
+    private static bool _vigiando;
+    /// <summary>Demonstração: a TV é de mentira, e o vigia não pode mexer nas telas de verdade.</summary>
+    internal static bool SemVigia;
+
+    private static void IniciarVigia()
+    {
+        lock (VigiaGate)
+        {
+            if (!Cfg.Ativo || _vigiando || SemVigia) return;
+            _vigiando = true;
+        }
         new Thread(VigiaLoop) { IsBackground = true, Name = "roku-tv" }.Start();
         Log.Write($"vigia Roku TV iniciado ({Cfg.Ip} / {Cfg.Tela})");
+    }
+
+    // ---------------- configuração pela tela ----------------
+    /// <summary>Muda a configuração, grava e liga ou desliga o vigia conforme o caso.</summary>
+    public static void Definir(Action<Config> mudar)
+    {
+        mudar(Cfg);
+        Save();
+        IniciarVigia();
+        Bus.Notify();
+    }
+
+    /// <summary>
+    /// Procura a TV na rede (ou usa o IP dado) e já preenche o que ela informa: nome, MAC, apps e entradas. Devolve o que
+    /// deu errado, ou null. Bloqueia: chame fora da interface.
+    /// </summary>
+    public static string? Configurar(string? ip = null)
+    {
+        ip = string.IsNullOrWhiteSpace(ip) ? DescobrirSsdp() : ip.Trim();
+        if (ip == null) return "Nenhuma TV Roku respondeu. Ela está ligada e na mesma rede que o PC? Você também pode digitar o IP.";
+        if (!IPAddress.TryParse(ip, out _)) return $"\"{ip}\" não é um IP válido.";
+        if (RokuXml.Info(GetTexto($"http://{ip}:8060/query/device-info")) is not { } info) return $"Nenhuma TV Roku respondeu em {ip}.";
+        var apps = RokuXml.Apps(GetTexto($"http://{ip}:8060/query/apps"));
+        Definir(c =>
+        {
+            c.Ip = ip;
+            c.Nome = info.Nome;
+            if (info.Mac.Length > 0) c.Mac = info.Mac;
+            if (apps.Count > 0) c.Apps = apps;
+            c.Ativo = true;
+        });
+        Log.Write($"TV: {info.Nome} em {ip}, {apps.Count} apps e entradas");
+        return null;
+    }
+
+    // ---------------- controle remoto ----------------
+    /// <summary>Aperta uma tecla do controle remoto (Home, Up, VolumeUp...). Devolve o que deu errado, ou null.</summary>
+    public static string? Tecla(string tecla) => Mandar($"/keypress/{tecla}");
+
+    public static string? AbrirApp(string id) => Mandar($"/launch/{Uri.EscapeDataString(id)}");
+
+    public static Uri? IconeDoApp(string id) =>
+        Uri.TryCreate($"http://{Cfg.Ip}:8060/query/icon/{Uri.EscapeDataString(id)}", UriKind.Absolute, out var u) ? u : null;
+
+    private static string? Mandar(string caminho)
+    {
+        if (string.IsNullOrWhiteSpace(Cfg.Ip)) return "A TV ainda não foi configurada.";
+        try
+        {
+            using var r = Http.PostAsync($"http://{Cfg.Ip}:8060{caminho}", null).GetAwaiter().GetResult();
+            if (r.IsSuccessStatusCode) return null;
+            Log.Write($"TV: {caminho} -> {(int)r.StatusCode}");
+            return r.StatusCode == HttpStatusCode.Forbidden
+                ? "A TV recusou. Nela, libere em Configurações → Sistema → Configurações avançadas → Controle por apps móveis."
+                : $"A TV respondeu com erro {(int)r.StatusCode}.";
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { return "A TV não respondeu."; }
     }
 
     private static void Load()
@@ -251,6 +325,8 @@ public static class RokuTv
 
         while (true)
         {
+            lock (VigiaGate)
+                if (!Cfg.Ativo) { _vigiando = false; return; }
             try
             {
                 if (DateTime.UtcNow < _acaoManualAte)

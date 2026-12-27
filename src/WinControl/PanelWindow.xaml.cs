@@ -15,9 +15,8 @@ namespace WinControl;
 public sealed partial class PanelWindow : Window
 {
     private const int WidthDip = 640;
-    private const int HeightDip = 468;
+    private const int HeightDip = 580;     // no máximo: em tela baixa encolhe, e o conteúdo rola
     private const int MarginDip = 12;
-    private int _alturaExtra;
     private bool _wasActive;
     private DateTime _shownAt;
     private readonly DispatcherTimer _focusWatch = new() { Interval = TimeSpan.FromMilliseconds(200) };
@@ -91,6 +90,9 @@ public sealed partial class PanelWindow : Window
         if (Nav.Content == null) Nav.Navigate(typeof(MainPage));   // reaberto no meio da soltura
         Posicionar();
         _wasActive = false;
+#if DEBUG
+        if (Capturas.Ativa) { AppWindow.Move(new PointInt32(-6000, -6000)); AppWindow.Show(false); return; }
+#endif
         AppWindow.Show();
         Activate();
         ForceForeground();
@@ -108,16 +110,9 @@ public sealed partial class PanelWindow : Window
         GetCursorPos(out var pt);
         var area = DisplayArea.GetFromPoint(new PointInt32(pt.X, pt.Y), DisplayAreaFallback.Primary).WorkArea;
         double scale = GetDpiScale();
-        int w = (int)(WidthDip * scale), h = (int)((HeightDip + _alturaExtra) * scale), m = (int)(MarginDip * scale);
+        int m = (int)(MarginDip * scale);
+        int w = Math.Min((int)(WidthDip * scale), area.Width - 2 * m), h = Math.Min((int)(HeightDip * scale), area.Height - 2 * m);
         AppWindow.MoveAndResize(new RectInt32(area.X + area.Width - w - m, area.Y + area.Height - h - m, w, h));
-    }
-
-    /// <summary>A página que precisa de mais espaço pede enquanto está aberta. Cresce para cima: o canto do relógio não muda.</summary>
-    public void AjustarAltura(int extraDip)
-    {
-        if (_alturaExtra == extraDip) return;
-        _alturaExtra = extraDip;
-        if (IsShown) Posicionar();
     }
 
     /// <summary>
@@ -143,8 +138,11 @@ public sealed partial class PanelWindow : Window
         _release.Start();
     }
 
-    public void OpenPage(Type page) =>
+    public void OpenPage(Type page)
+    {
+        if (Nav.CurrentSourcePageType == page) return;     // um atalho pode pedir a página que já está aberta
         Nav.Navigate(page, null, new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromRight });
+    }
 
     public void GoBack()
     {
@@ -209,6 +207,10 @@ public sealed partial class PanelWindow : Window
     private void MiAutostart_Click(object sender, RoutedEventArgs e) => Core.ToggleAutostart();
 
     private void MiAutoTheme_Click(object sender, RoutedEventArgs e) => Core.ToggleOption("tema_automatico");
+
+    private void MiPainel_Click(object sender, RoutedEventArgs e) => App.OpenSettings("painel");
+
+    private void MiAtalhos_Click(object sender, RoutedEventArgs e) => App.OpenSettings("atalhos");
 
     private void MiEdit_Click(object sender, RoutedEventArgs e) => App.OpenSettings("cenas");
 

@@ -33,6 +33,8 @@
                             <ToggleMenuFlyoutItem x:Name="MiAutostart" Text="Iniciar com o Windows" Click="MiAutostart_Click" />
                             <ToggleMenuFlyoutItem x:Name="MiAutoTheme" Text="Tema segue a Luz Noturna" Click="MiAutoTheme_Click" />
                             <MenuFlyoutSeparator />
+                            <MenuFlyoutItem Text="Escolher os blocos do painel" Click="MiPainel_Click" />
+                            <MenuFlyoutItem Text="Atalhos e comandos" Click="MiAtalhos_Click" />
                             <MenuFlyoutItem Text="Editar cenas e agenda" Click="MiEdit_Click" />
                             <MenuFlyoutItem Text="Abrir log" Click="MiLog_Click" />
                             <MenuFlyoutSeparator />

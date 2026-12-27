@@ -121,4 +121,18 @@ public sealed partial class DualSensePage : Page
     }
 
     private void Back_Click(object sender, RoutedEventArgs e) => App.Panel?.GoBack();
+
+    // ---------------- ajuda ----------------
+    private void Ajuda_Opening(object sender, object e)
+    {
+        Ajuda.Children.Clear();
+        foreach (var g in Gestos.Todos)
+            if (Acoes.Buscar(DualSense.AcaoDoGesto(g.Id)) is { } a) Linha($"{g.Nome}: {a.Nome}");
+        Linha("Mute + R1 / L1: Alt+Tab (solte o Mute para confirmar)");
+        Linha("Controle como mouse: L2 deixa preciso, △ abre o teclado virtual");
+
+        void Linha(string texto) => Ajuda.Children.Add(Pecas.Legenda(texto));
+    }
+
+    private void TrocarAtalhos_Click(object sender, RoutedEventArgs e) => App.OpenSettings("atalhos");
 }

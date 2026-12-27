@@ -10,22 +10,31 @@
 
     <Grid x:Name="Root">
         <NavigationView x:Name="Abas" PaneDisplayMode="Left" IsSettingsVisible="False" IsBackButtonVisible="Collapsed"
-                        IsPaneToggleButtonVisible="False" OpenPaneLength="190"
+                        IsPaneToggleButtonVisible="False" OpenPaneLength="210"
                         SelectionChanged="Abas_SelectionChanged">
             <NavigationView.MenuItems>
-                <NavigationViewItem x:Name="AbaGeral" Content="Geral" Tag="geral">
+                <NavigationViewItem Content="Geral" Tag="geral">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="AbaLampada" Content="Lâmpada" Tag="lampada">
+                <NavigationViewItem Content="Painel" Tag="painel">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE8A0;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Atalhos e comandos" Tag="atalhos">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE765;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Lâmpadas" Tag="lampada">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xEA80;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="AbaCenas" Content="Cenas e agenda" Tag="cenas">
+                <NavigationViewItem Content="Cenas e agenda" Tag="cenas">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE787;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="AbaAparelhos" Content="Aparelhos" Tag="aparelhos">
+                <NavigationViewItem Content="TV e som" Tag="tv">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE7F4;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="AbaApi" Content="API remota" Tag="api">
+                <NavigationViewItem Content="Aparelhos" Tag="aparelhos">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7FC;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="API remota" Tag="api">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE968;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>

@@ -23,7 +23,8 @@
             </StackPanel>
         </StackPanel>
 
-        <Grid Grid.Row="1" Padding="20,4,20,16" ColumnSpacing="28">
+        <ScrollViewer Grid.Row="1">
+        <Grid Padding="20,4,20,16" ColumnSpacing="28">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition />
                 <ColumnDefinition />
@@ -91,5 +92,6 @@
                              ColorChanged="ColorWheel_ColorChanged" />
             </Viewbox>
         </Grid>
+        </ScrollViewer>
     </Grid>
 </Page>

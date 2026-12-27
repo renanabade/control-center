@@ -4,183 +4,34 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="Transparent">
 
-    <Grid Padding="20,20,20,12" ColumnSpacing="28">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+    <!-- tudo numa coluna que rola: com mais telas, cenas ou blocos, nada fica cortado -->
+    <ScrollViewer>
+        <StackPanel Padding="20,14,20,20" Spacing="18">
+            <StackPanel Spacing="6">
+                <Grid>
+                    <TextBlock Text="Comandos" VerticalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <HyperlinkButton Content="Personalizar" HorizontalAlignment="Right" Padding="8,4" Click="Personalizar_Click"
+                                     ToolTipService.ToolTip="Escolher quais blocos aparecem aqui" />
+                </Grid>
+                <Grid x:Name="Blocos" ColumnSpacing="8" RowSpacing="8" />
+                <TextBlock x:Name="SemBlocos" Text="Nenhum bloco escolhido. Clique em Personalizar para montar o seu painel."
+                           TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
+            </StackPanel>
 
-        <!-- coluna da esquerda: blocos de ação e cenas -->
-        <StackPanel Spacing="18">
-            <Grid ColumnSpacing="10" RowSpacing="10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition />
-                    <ColumnDefinition />
-                    <ColumnDefinition />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition />
-                    <RowDefinition />
-                    <RowDefinition />
-                    <RowDefinition />
-                </Grid.RowDefinitions>
-
-                <!-- Lâmpada: clicar liga/desliga, a seta abre a página completa -->
-                <StackPanel Spacing="6">
-                    <Grid ColumnSpacing="1">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <ToggleButton x:Name="LampTile" Style="{StaticResource TileToggleStyle}" CornerRadius="4,0,0,4"
-                                      Click="LampTile_Click" ToolTipService.ToolTip="Ligar ou desligar a lâmpada">
-                            <FontIcon Glyph="&#xEA80;" FontSize="16" />
-                        </ToggleButton>
-                        <Button Grid.Column="1" Style="{StaticResource TileChevronStyle}" Click="OpenLamp_Click"
-                                ToolTipService.ToolTip="Mais opções da lâmpada">
-                            <FontIcon Glyph="&#xE76C;" FontSize="12" />
-                        </Button>
-                    </Grid>
-                    <TextBlock x:Name="LampCaption" Text="Lâmpada" Style="{StaticResource TileCaptionStyle}" />
-                </StackPanel>
-
-                <!-- Projetar: o mesmo do Win+P / Fn+F7 -->
-                <StackPanel Grid.Column="1" Spacing="6">
-                    <Grid ColumnSpacing="1">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Button Style="{StaticResource TileButtonStyle}" CornerRadius="4,0,0,4" Click="OpenProject_Click"
-                                ToolTipService.ToolTip="Projetar (Win+P / Fn+F7)">
-                            <FontIcon Glyph="&#xEBC6;" FontSize="16" />
-                        </Button>
-                        <Button Grid.Column="1" Style="{StaticResource TileChevronStyle}" Click="OpenProject_Click"
-                                ToolTipService.ToolTip="Modos de projeção">
-                            <FontIcon Glyph="&#xE76C;" FontSize="12" />
-                        </Button>
-                    </Grid>
-                    <TextBlock x:Name="ProjectCaption" Text="Projetar" Style="{StaticResource TileCaptionStyle}" />
-                </StackPanel>
-
-                <StackPanel Grid.Column="2" Spacing="6">
-                    <Button x:Name="GirarTile" Style="{StaticResource TileButtonStyle}" Click="Rotate_Click">
-                        <FontIcon Glyph="&#xE7AD;" FontSize="16" />
-                    </Button>
-                    <TextBlock Text="Girar monitor" Style="{StaticResource TileCaptionStyle}" />
-                </StackPanel>
-
-                <StackPanel Grid.Row="1" Spacing="6">
-                    <ToggleButton x:Name="ThemeTile" Style="{StaticResource TileToggleStyle}" Click="ThemeTile_Click">
-                        <FontIcon Glyph="&#xE708;" FontSize="16" />
-                    </ToggleButton>
-                    <TextBlock Text="Tema escuro" Style="{StaticResource TileCaptionStyle}" />
-                </StackPanel>
-
-                <StackPanel Grid.Row="1" Grid.Column="1" Spacing="6">
-                    <ToggleButton x:Name="AgendaTile" Style="{StaticResource TileToggleStyle}" Click="AgendaTile_Click"
-                                  ToolTipService.ToolTip="Agenda automática das telas">
-                        <FontIcon Glyph="&#xE787;" FontSize="16" />
-                    </ToggleButton>
-                    <TextBlock Text="Agenda" Style="{StaticResource TileCaptionStyle}" />
-                </StackPanel>
-
-                <StackPanel Grid.Row="1" Grid.Column="2" Spacing="6">
-                    <ToggleButton x:Name="JoinTile" Style="{StaticResource TileToggleStyle}" Click="JoinTile_Click"
-                                  ToolTipService.ToolTip="Mover o brilho de todas as telas juntas">
-                        <FontIcon Glyph="&#xE71B;" FontSize="16" />
-                    </ToggleButton>
-                    <TextBlock Text="Telas juntas" Style="{StaticResource TileCaptionStyle}" />
-                </StackPanel>
-
-                <!-- Controle: abre a página do DualSense (luz e emulação) -->
-                <StackPanel Grid.Row="2" Spacing="6">
-                    <Button Style="{StaticResource TileButtonStyle}" Click="OpenDualSense_Click"
-                            ToolTipService.ToolTip="DualSense: luz e emulação">
-                        <FontIcon Glyph="&#xE7FC;" FontSize="16" />
-                    </Button>
-                    <TextBlock x:Name="PadCaption" Text="Controle" Style="{StaticResource TileCaptionStyle}" />
-                </StackPanel>
-
-                <!-- TV / Modo Console -->
-                <StackPanel x:Name="TvTile" Grid.Row="2" Grid.Column="1" Spacing="6" Visibility="Collapsed">
-                    <Grid ColumnSpacing="1">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <ToggleButton x:Name="TvToggle" Style="{StaticResource TileToggleStyle}" CornerRadius="4,0,0,4"
-                                      Click="TvToggle_Click" ToolTipService.ToolTip="Ligar ou desligar a TV">
-                            <FontIcon Glyph="&#xE7F4;" FontSize="16" />
-                        </ToggleButton>
-                        <Button Grid.Column="1" Style="{StaticResource TileChevronStyle}"
-                                ToolTipService.ToolTip="Modo Só TV e Console">
-                            <FontIcon Glyph="&#xE76C;" FontSize="12" />
-                            <Button.Flyout>
-                                <MenuFlyout>
-                                    <MenuFlyoutItem Text="Modo Só TV" Click="TvSoTv_Click" />
-                                    <MenuFlyoutSeparator />
-                                    <MenuFlyoutItem Text="Xbox na TV" Click="ConsoleXbox_Click" />
-                                    <MenuFlyoutItem Text="Steam Big Picture na TV" Click="ConsoleSteam_Click" />
-                                    <MenuFlyoutItem Text="Trocar Xbox ↔ Steam" Click="ConsoleAlternar_Click" />
-                                    <MenuFlyoutSeparator />
-                                    <MenuFlyoutItem Text="Sair do modo console" Click="ConsoleSair_Click" />
-                                </MenuFlyout>
-                            </Button.Flyout>
-                        </Button>
-                    </Grid>
-                    <TextBlock x:Name="TvCaption" Text="TV" Style="{StaticResource TileCaptionStyle}" />
-                </StackPanel>
-
-                <!-- Áudio: clique cicla, seta escolhe a saída -->
-                <StackPanel x:Name="AudioTile" Grid.Row="2" Grid.Column="2" Spacing="6" Visibility="Collapsed">
-                    <Grid ColumnSpacing="1">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Button Style="{StaticResource TileButtonStyle}" CornerRadius="4,0,0,4"
-                                Click="AudioCiclo_Click" ToolTipService.ToolTip="Alternar saída de áudio">
-                            <FontIcon Glyph="&#xE767;" FontSize="16" />
-                        </Button>
-                        <Button Grid.Column="1" Style="{StaticResource TileChevronStyle}"
-                                ToolTipService.ToolTip="Escolher saída de áudio">
-                            <FontIcon Glyph="&#xE76C;" FontSize="12" />
-                            <Button.Flyout>
-                                <MenuFlyout x:Name="AudioMenu" Opening="AudioMenu_Opening" />
-                            </Button.Flyout>
-                        </Button>
-                    </Grid>
-                    <TextBlock x:Name="AudioCaption" Text="Áudio" Style="{StaticResource TileCaptionStyle}" />
-                </StackPanel>
-
-                <!-- Periféricos: luz do mouse e do teclado -->
-                <StackPanel x:Name="PerifericosTile" Grid.Row="3" Grid.Column="0" Spacing="6" Visibility="Collapsed">
-                    <Button Style="{StaticResource TileButtonStyle}" Click="OpenPerifericos_Click"
-                            ToolTipService.ToolTip="Luz do mouse e do teclado">
-                        <FontIcon Glyph="&#xE765;" FontSize="16" />
-                    </Button>
-                    <TextBlock Text="Periféricos" Style="{StaticResource TileCaptionStyle}" />
-                </StackPanel>
-            </Grid>
-
-            <!-- cenas: só uma de cada vez -->
-            <StackPanel Spacing="8">
+            <StackPanel x:Name="CenasBox" Spacing="8">
                 <TextBlock Text="Cenas" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                <Grid x:Name="Scenes" ColumnSpacing="10" />
+                <Grid x:Name="Scenes" ColumnSpacing="8" RowSpacing="8" />
             </StackPanel>
-        </StackPanel>
 
-        <!-- coluna da direita: brilho de cada tela e status -->
-        <StackPanel Grid.Column="1" Spacing="14">
-            <TextBlock Text="Brilho" Style="{StaticResource BodyStrongTextBlockStyle}" />
-            <StackPanel x:Name="Sliders" Spacing="10" />
-            <StackPanel Spacing="2" Margin="0,4,0,0">
-                <TextBlock x:Name="LampLine" Style="{StaticResource CaptionTextBlockStyle}"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <TextBlock x:Name="AgendaLine" Style="{StaticResource CaptionTextBlockStyle}"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <StackPanel Spacing="8">
+                <TextBlock Text="Brilho" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <Grid x:Name="Sliders" ColumnSpacing="24" RowSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                </Grid>
             </StackPanel>
         </StackPanel>
-    </Grid>
+    </ScrollViewer>
 </Page>

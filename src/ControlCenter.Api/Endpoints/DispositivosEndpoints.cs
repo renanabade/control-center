@@ -32,6 +32,7 @@ public static class DispositivosEndpoints
         MapAparencia(api.MapGroup("/aparencia").WithTags("Aparência"));
         MapDualSense(api.MapGroup("/dispositivos/dualsense").WithTags("DualSense"));
         MapTv(api.MapGroup("/dispositivos/tv").WithTags("TV"));
+        MapCasa(api.MapGroup("/casa").WithTags("Casa"));
         MapAudio(api.MapGroup("/dispositivos/audio").WithTags("Áudio"));
         MapConsole(api.MapGroup("/dispositivos/console").WithTags("Console"));
         MapEventos(api);
@@ -115,7 +116,7 @@ public static class DispositivosEndpoints
     private static void MapLampada(RouteGroupBuilder g)
     {
         g.MapGet("/", async (IPonte p, CancellationToken ct) =>
-                (await p.PedirAsync<EstadoGeral>(ComandosPonte.Estado, null, ct)).Lampada)
+                await p.PedirAsync<EstadoLampada>(ComandosPonte.LampadaEstado, null, ct))
             .WithName("ObterLampada").WithSummary("Estado da lâmpada.")
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
@@ -189,6 +190,17 @@ public static class DispositivosEndpoints
         g.MapPut("/", async (AjusteTv a, IPonte p, CancellationToken ct) =>
                 await p.PedirAsync<EstadoTv>(ComandosPonte.Tv, a, ct))
             .Comando<AjusteTv>("AjustarTv", "Liga/desliga a TV Roku e ativa/desativa o modo Só TV.");
+    }
+
+    private static void MapCasa(RouteGroupBuilder g)
+    {
+        g.MapPost("/tv", async (ComandoTvCasa a, IPonte p, CancellationToken ct) =>
+            {
+                await p.PedirAsync<bool>(ComandosPonte.TvCasa, a, ct);
+                return Results.NoContent();
+            })
+            .Comando<ComandoTvCasa>("ComandarTvDaCasa", "Aperta um botão da TV Roku direto na rede, sem depender do PC.")
+            .Produces(StatusCodes.Status204NoContent);
     }
 
     private static void MapAudio(RouteGroupBuilder g)

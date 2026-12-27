@@ -78,6 +78,13 @@ public sealed class AjusteTvValidator : AbstractValidator<AjusteTv>
             .WithName("ajuste").WithMessage("Informe 'ligada' ou 'soTv'.");
 }
 
+public sealed class ComandoTvCasaValidator : AbstractValidator<ComandoTvCasa>
+{
+    public ComandoTvCasaValidator() =>
+        RuleFor(x => x.Acao).NotNull().Must(a => a != null && ComandoTvCasa.Acoes.Contains(a))
+            .WithMessage($"A ação deve ser uma destas: {string.Join(", ", ComandoTvCasa.Acoes)}.");
+}
+
 public sealed class AjusteAudioValidator : AbstractValidator<AjusteAudio>
 {
     public AjusteAudioValidator()

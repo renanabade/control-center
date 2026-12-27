@@ -21,7 +21,8 @@ public sealed partial class SettingsWindow : Window
         InitializeComponent();
         var hwnd = Win32Interop.GetWindowFromWindowId(AppWindow.Id);
         double escala = GetDpiForWindow(hwnd) / 96.0;
-        AppWindow.Resize(new SizeInt32((int)(880 * escala), (int)(680 * escala)));
+        var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
+        AppWindow.Resize(new SizeInt32(Math.Min((int)(960 * escala), area.Width), Math.Min((int)(740 * escala), area.Height)));
         string icone = Path.Combine(AppContext.BaseDirectory, "Assets", "icon.ico");
         if (File.Exists(icone)) AppWindow.SetIcon(icone);
 
@@ -41,7 +42,11 @@ public sealed partial class SettingsWindow : Window
 
     public void Mostrar(string aba)
     {
-        Abas.SelectedItem = aba switch { "lampada" => AbaLampada, "cenas" => AbaCenas, "aparelhos" => AbaAparelhos, "api" => AbaApi, _ => AbaGeral };
+        var itens = Abas.MenuItems.OfType<NavigationViewItem>().ToList();
+        Abas.SelectedItem = itens.FirstOrDefault(i => (string)i.Tag == aba) ?? itens[0];
+#if DEBUG
+        if (Capturas.Ativa) { AppWindow.Move(new PointInt32(-6000, -6000)); AppWindow.Show(false); return; }
+#endif
         Activate();
         SetForegroundWindow(Win32Interop.GetWindowFromWindowId(AppWindow.Id));
     }
@@ -50,8 +55,11 @@ public sealed partial class SettingsWindow : Window
     {
         var pagina = ((args.SelectedItem as NavigationViewItem)?.Tag as string) switch
         {
+            "painel" => typeof(ConfigPainelPage),
+            "atalhos" => typeof(ConfigAtalhosPage),
             "lampada" => typeof(ConfigLampadaPage),
             "cenas" => typeof(ConfigCenasPage),
+            "tv" => typeof(ConfigTvPage),
             "aparelhos" => typeof(ConfigAparelhosPage),
             "api" => typeof(ConfigApiPage),
             _ => typeof(ConfigGeralPage),

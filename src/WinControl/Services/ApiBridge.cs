@@ -145,6 +145,7 @@ public static class ApiBridge
         ComandosPonte.Estado => Estado(),
         ComandosPonte.Cenas => ListarCenas(),
         ComandosPonte.AplicarCena => AplicarCena(Args<ArgsCena>(p).Nome),
+        ComandosPonte.LampadaEstado => EstadoDaLampada(),
         ComandosPonte.LampadaEnergia => Energia(Args<AjusteEnergia>(p)),
         ComandosPonte.LampadaAjustar => AjustarLampada(Args<AjusteLampada>(p)),
         ComandosPonte.LampadaTimer => Timer(Args<AjusteTimer>(p)),

@@ -11,7 +11,7 @@ namespace ControlCenter.Api.Infra;
 
 /// <summary>
 /// Garante idempotência usando o header Idempotency-Key persistido no próprio SQLite (sem Redis).
-/// Ideal para retries de clientes HTTP e do adapter da Alexa (enviando o requestId).
+/// Ideal para retries de clientes HTTP.
 /// </summary>
 public sealed class FiltroIdempotencia(HistoricoDb db, TimeProvider relogio, ILogger<FiltroIdempotencia> log) : IEndpointFilter
 {
