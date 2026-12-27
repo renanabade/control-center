@@ -24,8 +24,6 @@ public sealed class Tray : IDisposable
         _menu.Opening += (_, _) => BuildMenu(quit);
 
         Bus.Changed += () => Ui.Run(Sync);
-        Core.RotateFromHotkey = () => RotateNow();
-        Core.ScreenFromHotkey = () => ToggleScreenNow();
         Sync();
     }
 
@@ -154,7 +152,7 @@ public sealed class Tray : IDisposable
         if (telas.Count > 1)
         {
             proj.DropDownItems.Add(new WF.ToolStripSeparator());
-            string sufixo = Hotkeys.Sufixo("atalho_tela");
+            string sufixo = Hotkeys.Sufixo("tela.alternar");
             foreach (var t in telas)
             {
                 string rotulo = t.Nome + (t.Id.Equals(Conforto.Texto("tela_alternar"), StringComparison.OrdinalIgnoreCase) ? sufixo : "");
@@ -162,7 +160,7 @@ public sealed class Tray : IDisposable
             }
         }
         _menu.Items.Add(proj);
-        _menu.Items.Add(Item("Girar monitor" + Hotkeys.Sufixo("atalho_girar"), RotateNow));
+        _menu.Items.Add(Item("Girar monitor" + Hotkeys.Sufixo("tela.girar"), RotateNow));
 
         if (RokuTv.Cfg.Ativo)
         {
@@ -170,6 +168,7 @@ public sealed class Tray : IDisposable
             tv.DropDownItems.Add(Item("Ligar / Desligar TV", () => RokuTv.Toggle(), check: RokuTv.AtivaNoWindows));
             tv.DropDownItems.Add(Item("Modo Só TV", () => RokuTv.SoTv(toggle: true), check: RokuTv.EmModoSoTv));
             tv.DropDownItems.Add(new WF.ToolStripSeparator());
+            tv.DropDownItems.Add(Item("Controle remoto", () => Acoes.Executar("tv.controle")));
             tv.DropDownItems.Add(Item("Xbox na TV", () => ModoConsole.Abrir("xbox", soTv: true), check: ModoConsole.Atual == "xbox"));
             tv.DropDownItems.Add(Item("Steam Big Picture na TV", () => ModoConsole.Abrir("steam", soTv: true), check: ModoConsole.Atual == "steam"));
             tv.DropDownItems.Add(Item("Trocar Xbox ↔ Steam", () => ModoConsole.Alternar(soTv: true)));
@@ -189,8 +188,15 @@ public sealed class Tray : IDisposable
                     check: string.Equals(atual, n, StringComparison.OrdinalIgnoreCase)));
             }
             audio.DropDownItems.Add(new WF.ToolStripSeparator());
-            audio.DropDownItems.Add(Item("Próxima saída" + Hotkeys.Sufixo("atalho_audio"), AudioSel.Ciclo));
+            audio.DropDownItems.Add(Item("Próxima saída" + Hotkeys.Sufixo("audio.proxima"), AudioSel.Ciclo));
             _menu.Items.Add(audio);
+        }
+
+        if (Acoes.Comandos is { Count: > 0 } comandos)
+        {
+            var meus = new WF.ToolStripMenuItem("Meus comandos");
+            foreach (var cmd in comandos) meus.DropDownItems.Add(Item(cmd.Nome + Hotkeys.Sufixo("comando:" + cmd.Nome), () => Acoes.Executar("comando:" + cmd.Nome)));
+            _menu.Items.Add(meus);
         }
 
         var pad = new WF.ToolStripMenuItem($"Controle: {DualSense.Status()}");

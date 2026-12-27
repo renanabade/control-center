@@ -1,15 +1,10 @@
-using System.Text.Json.Nodes;
-using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
-using Windows.System;
-using Windows.UI.Core;
 using WinControl.Services;
 
 namespace WinControl.Pages;
 
-/// <summary>O que muda de um PC para outro: qual monitor gira, atalhos, modelos de periféricos e pastas de jogos.</summary>
+/// <summary>O que muda de um PC para outro: qual monitor gira, modelos de periféricos e pastas de jogos.</summary>
 public sealed partial class ConfigAparelhosPage : Page
 {
     private bool _preenchendo = true;
@@ -19,13 +14,6 @@ public sealed partial class ConfigAparelhosPage : Page
     public ConfigAparelhosPage()
     {
         InitializeComponent();
-        foreach (var box in new[] { AtalhoGirar, AtalhoTema, AtalhoTela, AtalhoPainel, AtalhoAudio })
-        {
-            box.PreviewKeyDown += GravarAtalho;
-            box.GotFocus += (_, _) => Hotkeys.Pausado = true;
-            box.LostFocus += (_, _) => Hotkeys.Pausado = false;
-        }
-        Unloaded += (_, _) => Hotkeys.Pausado = false;
         Preencher();
         _preenchendo = false;
     }
@@ -60,12 +48,6 @@ public sealed partial class ConfigAparelhosPage : Page
         foreach (var t in _telasAtalho) TelaAtalho.Items.Add(t.Nome == t.Id ? $"Tela {t.Id}" : $"{t.Nome} ({t.Id})");
         TelaAtalho.SelectedIndex = _telasAtalho.FindIndex(t => t.Id.Equals(telaAlvo, StringComparison.OrdinalIgnoreCase));
         TelaAtalho.PlaceholderText = "Escolha uma tela";
-
-        AtalhoGirar.Text = Conforto.Texto("atalho_girar");
-        AtalhoTema.Text = Conforto.Texto("atalho_tema");
-        AtalhoTela.Text = Conforto.Texto("atalho_tela");
-        AtalhoPainel.Text = Conforto.Texto("atalho_painel");
-        AtalhoAudio.Text = Conforto.Texto("atalho_audio");
 
         var achados = new List<string>();
         if (Perifericos.MouseOk) achados.Add(Perifericos.NomeMouse);
@@ -102,51 +84,7 @@ public sealed partial class ConfigAparelhosPage : Page
         Conforto.Definir("tela_alternar", _telasAtalho[TelaAtalho.SelectedIndex].Id);
     }
 
-    // ---------------- atalhos ----------------
-    private static bool Segurando(VirtualKey k) =>
-        InputKeyboardSource.GetKeyStateForCurrentThread(k).HasFlag(CoreVirtualKeyStates.Down);
-
-    private void GravarAtalho(object sender, KeyRoutedEventArgs e)
-    {
-        var box = (TextBox)sender;
-        var k = e.Key;
-        if (k == VirtualKey.Tab) return;   // Tab continua saindo do campo
-        e.Handled = true;
-        if (k == VirtualKey.Escape) { box.Text = Conforto.Texto((string)box.Tag); return; }
-        if (k is VirtualKey.Control or VirtualKey.LeftControl or VirtualKey.RightControl or VirtualKey.Menu or VirtualKey.LeftMenu or VirtualKey.RightMenu
-            or VirtualKey.Shift or VirtualKey.LeftShift or VirtualKey.RightShift or VirtualKey.LeftWindows or VirtualKey.RightWindows) return;
-
-        var atalho = new Hotkeys.Atalho(Segurando(VirtualKey.Control), Segurando(VirtualKey.Menu), Segurando(VirtualKey.Shift),
-                                        Segurando(VirtualKey.LeftWindows) || Segurando(VirtualKey.RightWindows), (int)k);
-        if (!atalho.Ctrl && !atalho.Alt && !atalho.Shift && !atalho.Win)
-        {
-            Avisar(InfoBarSeverity.Warning, "Use a tecla junto com Ctrl, Alt, Shift ou Win: sozinha, ela dispararia enquanto você digita.");
-            return;
-        }
-        string texto = Hotkeys.Texto(atalho);
-        if (Hotkeys.Chaves.Any(c => c != (string)box.Tag && Conforto.Texto(c).Equals(texto, StringComparison.OrdinalIgnoreCase)))
-        {
-            Avisar(InfoBarSeverity.Warning, "Esta combinação já está em outro atalho.");
-            return;
-        }
-        box.Text = texto;
-        Conforto.Definir((string)box.Tag, texto);
-        Aviso.IsOpen = false;
-    }
-
-    private void DesligarAtalho_Click(object sender, RoutedEventArgs e)
-    {
-        string chave = (string)((Button)sender).Tag;
-        Conforto.Definir(chave, "");
-        (chave switch
-        {
-            "atalho_girar" => AtalhoGirar,
-            "atalho_tema" => AtalhoTema,
-            "atalho_painel" => AtalhoPainel,
-            "atalho_audio" => AtalhoAudio,
-            _ => AtalhoTela,
-        }).Text = "";
-    }
+    private void AbrirAtalhos_Click(object sender, RoutedEventArgs e) => App.OpenSettings("atalhos");
 
     // ---------------- periféricos ----------------
     private static List<string> Separar(string texto) =>

@@ -56,6 +56,21 @@ public static class AudioSel
         catch (Exception e) { Log.Write($"audio.json inválido, usando padrão: {e.Message}"); }
     }
 
+    /// <summary>Muda a configuração e grava. A posição do ciclo recomeça, porque a lista pode ter mudado.</summary>
+    public static void Definir(Action<Config> mudar)
+    {
+        // sem o Gate: uma troca por Bluetooth o segura por segundos, e isto roda na interface. Por isso a lista é trocada inteira
+        Cfg.Saidas = [.. Cfg.Saidas];
+        mudar(Cfg);
+        _indice = -1;
+        try { File.WriteAllText(ConfigFile, JsonSerializer.Serialize(Cfg, Json)); }
+        catch (Exception e) { Log.Write($"não consegui salvar audio.json: {e.Message}"); }
+        Bus.Notify();
+    }
+
+    /// <summary>As saídas de som que o Windows vê agora, pelo nome dele.</summary>
+    public static List<string> Dispositivos() => ListarAtivos().Select(d => d.nome).Where(n => n.Length > 0).Distinct().ToList();
+
     public static IReadOnlyList<string> ListarNomes() => Cfg.Saidas.Select(s => s.Nome).ToList();
 
     public static string? SaidaAtual()
@@ -82,27 +97,28 @@ public static class AudioSel
         {
             lock (Gate)
             {
+                var saidas = Cfg.Saidas;
                 if (!string.IsNullOrWhiteSpace(Cfg.Comando))
                 {
                     ExecutarExterno(Cfg.Comando);
                     return;
                 }
-                if (Cfg.Saidas.Count == 0) return;
+                if (saidas.Count == 0) return;
 
                 var atual = ObterPadraoId();
                 var dispositivos = ListarAtivos();
                 if (_indice < 0 && atual != null)
                 {
                     var nomeAtual = dispositivos.FirstOrDefault(d => d.id == atual).nome ?? "";
-                    _indice = Cfg.Saidas.FindIndex(s => !string.IsNullOrWhiteSpace(s.MatchNome) &&
+                    _indice = saidas.FindIndex(s => !string.IsNullOrWhiteSpace(s.MatchNome) &&
                         nomeAtual.Contains(s.MatchNome, StringComparison.OrdinalIgnoreCase));
                 }
 
-                var saidaAnterior = _indice >= 0 && _indice < Cfg.Saidas.Count ? Cfg.Saidas[_indice] : null;
-                for (int passo = 1; passo <= Cfg.Saidas.Count; passo++)
+                var saidaAnterior = _indice >= 0 && _indice < saidas.Count ? saidas[_indice] : null;
+                for (int passo = 1; passo <= saidas.Count; passo++)
                 {
-                    int idx = (_indice + passo + Cfg.Saidas.Count) % Cfg.Saidas.Count;
-                    var alvo = Cfg.Saidas[idx];
+                    int idx = (_indice + passo + saidas.Count) % saidas.Count;
+                    var alvo = saidas[idx];
                     if (TentarAtivar(alvo, saidaAnterior))
                     {
                         _indice = idx;
@@ -120,14 +136,15 @@ public static class AudioSel
         if (!Cfg.Ativo || string.IsNullOrWhiteSpace(nome)) return false;
         lock (Gate)
         {
-            var alvo = Cfg.Saidas.FirstOrDefault(s =>
+            var saidas = Cfg.Saidas;
+            var alvo = saidas.FirstOrDefault(s =>
                 s.Nome.Equals(nome, StringComparison.OrdinalIgnoreCase) ||
                 (!string.IsNullOrWhiteSpace(s.MatchNome) && s.MatchNome.Contains(nome, StringComparison.OrdinalIgnoreCase)));
             if (alvo == null) return false;
             _anteriorId = ObterPadraoId();
-            var anterior = _indice >= 0 && _indice < Cfg.Saidas.Count ? Cfg.Saidas[_indice] : null;
+            var anterior = _indice >= 0 && _indice < saidas.Count ? saidas[_indice] : null;
             if (!TentarAtivar(alvo, anterior)) return false;
-            _indice = Cfg.Saidas.IndexOf(alvo);
+            _indice = saidas.IndexOf(alvo);
             return true;
         }
     }
@@ -138,7 +155,8 @@ public static class AudioSel
         if (!Cfg.Ativo) return;
         lock (Gate)
         {
-            var atual = _indice >= 0 && _indice < Cfg.Saidas.Count ? Cfg.Saidas[_indice] : null;
+            var saidas = Cfg.Saidas;
+            var atual = _indice >= 0 && _indice < saidas.Count ? saidas[_indice] : null;
             if (!string.IsNullOrWhiteSpace(_anteriorId))
             {
                 DefinirPadrao(_anteriorId);

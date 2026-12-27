@@ -14,6 +14,8 @@ public sealed partial class MainPage : Page
     private string _slidersSig = "", _scenesSig = "";
     private readonly Dictionary<string, (Slider slider, TextBlock text)> _rows = new();
     private readonly Dictionary<string, ToggleButton> _sceneButtons = new();
+    private readonly List<(Acao acao, ButtonBase botao, TextBlock estado)> _blocos = [];
+    private string _blocosSig = "";
 
     public MainPage()
     {
@@ -38,65 +40,129 @@ public sealed partial class MainPage : Page
         _updating = true;
         try
         {
-            var c = Lamp.Cur;
-            LampTile.IsChecked = c.On && c.Online;
-            LampTile.Opacity = c.Online ? 1 : 0.5;
-            ThemeTile.IsChecked = Theme.IsDark();
-            AgendaTile.IsChecked = Conforto.Flag("agenda_ativa");
-            JoinTile.IsChecked = Conforto.Flag("telas_juntas");
-            ProjectCaption.Text = DisplayProjection.Label(DisplayProjection.Current());
-            PadCaption.Text = !DualSense.Conectado ? "Controle" : DualSense.Efetivo switch
-            {
-                DualSense.Modo.Xbox360 => "Xbox 360",
-                DualSense.Modo.Ps4 => "PS4",
-                _ => "DualSense",
-            };
-            LampLine.Text = $"{(Lamp.Aqui.Count > 1 ? "Lâmpadas" : "Lâmpada")} · {Ui.LampStatus()}";
-            LampCaption.Text = Lamp.Aqui.Count > 1 ? "Lâmpadas" : "Lâmpada";
-            TvTile.Visibility = RokuTv.Cfg.Ativo ? Visibility.Visible : Visibility.Collapsed;
-            if (RokuTv.Cfg.Ativo)
-            {
-                TvToggle.IsChecked = RokuTv.AtivaNoWindows;
-                TvCaption.Text = ModoConsole.Atual switch
-                {
-                    "xbox" => "TV (Xbox)",
-                    "steam" => "TV (Steam)",
-                    _ => RokuTv.EmModoSoTv ? "Só TV" : "TV",
-                };
-            }
-            AudioTile.Visibility = AudioSel.Cfg.Ativo ? Visibility.Visible : Visibility.Collapsed;
-            if (AudioSel.Cfg.Ativo)
-            {
-                var atual = AudioSel.SaidaAtual();
-                AudioCaption.Text = string.IsNullOrWhiteSpace(atual) ? "Áudio" : atual;
-                ToolTipService.SetToolTip(AudioTile, "Alternar saída de áudio" + Hotkeys.Sufixo("atalho_audio"));
-            }
-            PerifericosTile.Visibility = Perifericos.AlgumEncontrado ? Visibility.Visible : Visibility.Collapsed;
-            ToolTipService.SetToolTip(GirarTile, "Girar o monitor" + Hotkeys.Sufixo("atalho_girar"));
-            ToolTipService.SetToolTip(ThemeTile, "Tema escuro" + Hotkeys.Sufixo("atalho_tema"));
-            AgendaLine.Text = Conforto.Flag("agenda_ativa") && Conforto.NextItem() is { } nxt
-                ? $"Agenda · {nxt["hora"]} → {Conforto.Describe(nxt)}"
-                : "Agenda pausada";
+            MontarBlocos();
             BuildScenes();
             BuildSliders();
         }
         finally { _updating = false; }
     }
 
+    // ---------------- blocos escolhidos pelo usuário ----------------
+    private const int PorLinha = 3;
+
+    private void MontarBlocos()
+    {
+        // o que não existe mais, ou nunca vai existir neste PC (nenhum mouse com luz), não ocupa lugar; o que só falta configurar, sim
+        var acoes = Acoes.Painel.Select(Acoes.Buscar).OfType<Acao>().Where(a => a.PodeUsar || a.Aba != null).ToList();
+        string sig = string.Join("|", acoes.Select(a => $"{a.Id}:{a.Nome}:{a.PodeUsar}{Hotkeys.Sufixo(a.Id)}"));
+        if (sig != _blocosSig)
+        {
+            _blocosSig = sig;
+            _blocos.Clear();
+            Blocos.Children.Clear();
+            Blocos.RowDefinitions.Clear();
+            Blocos.ColumnDefinitions.Clear();
+            for (int i = 0; i < PorLinha; i++) Blocos.ColumnDefinitions.Add(new ColumnDefinition());
+            for (int i = 0; i < acoes.Count; i++)
+            {
+                if (i % PorLinha == 0) Blocos.RowDefinitions.Add(new RowDefinition());
+                var bloco = Bloco(acoes[i]);
+                Grid.SetRow(bloco, i / PorLinha);
+                Grid.SetColumn(bloco, i % PorLinha);
+                Blocos.Children.Add(bloco);
+            }
+            SemBlocos.Visibility = acoes.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        foreach (var (a, botao, estado) in _blocos)
+        {
+            bool pode = a.PodeUsar;
+            if (botao is ToggleButton t) t.IsChecked = pode && a.Ativa!();
+            estado.Text = pode ? a.Estado?.Invoke() ?? "" : "Configurar";
+            estado.Visibility = estado.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    private FrameworkElement Bloco(Acao a)
+    {
+        bool pode = a.PodeUsar, temPagina = pode && a.Pagina != null;
+        var estado = Pecas.Legenda("");
+        estado.TextWrapping = TextWrapping.NoWrap;
+        estado.TextTrimming = TextTrimming.CharacterEllipsis;
+        var nome = new TextBlock { Text = a.Curto ?? a.Nome, TextTrimming = TextTrimming.CharacterEllipsis };
+        var textos = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { nome, estado } };
+
+        ButtonBase botao = a.Ativa != null ? new ToggleButton() : new Button();
+        botao.Content = Pecas.Linha((Pecas.Icone(a.Icone, 18), "auto"), (textos, "*"));
+        botao.HorizontalAlignment = HorizontalAlignment.Stretch;
+        botao.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        botao.Height = 56;
+        botao.Padding = new Thickness(12, 4, 8, 4);
+        botao.CornerRadius = temPagina ? new CornerRadius(6, 0, 0, 6) : new CornerRadius(6);
+        botao.ContextFlyout = MenuDoBloco(a.Id);
+        ToolTipService.SetToolTip(botao, a.Nome + Hotkeys.Sufixo(a.Id) + "\nBotão direito: mudar de lugar ou tirar");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(botao, a.Nome);
+        botao.Click += (_, _) =>
+        {
+            if (!pode) { App.OpenSettings(a.Aba!); return; }
+            Core.Touch();
+            Acoes.Executar(a.Id).ContinueWith(_ => Bus.Notify());
+            Refresh();
+        };
+        _blocos.Add((a, botao, estado));
+        if (!temPagina) return botao;
+
+        var seta = new Button { Style = Pecas.Estilo("TileChevronStyle"), Height = 56, CornerRadius = new CornerRadius(0, 6, 6, 0), Content = Pecas.Icone("\uE76C", 12) };
+        ToolTipService.SetToolTip(seta, $"{a.Nome}: mais opções");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(seta, $"{a.Nome}: mais opções");
+        seta.Click += (_, _) => App.Panel?.OpenPage(a.Pagina!);
+        var g = Pecas.Linha((botao, "*"), (seta, "auto"));
+        g.ColumnSpacing = 1;
+        return g;
+    }
+
+    private static MenuFlyout MenuDoBloco(string id)
+    {
+        var menu = new MenuFlyout();
+        void Item(string texto, string glifo, Action acao)
+        {
+            var it = new MenuFlyoutItem { Text = texto, Icon = new FontIcon { Glyph = glifo } };
+            it.Click += (_, _) => acao();
+            menu.Items.Add(it);
+        }
+        void Mover(int passo)
+        {
+            var lista = Acoes.Painel;
+            int i = lista.IndexOf(id);
+            if (i >= 0 && Pecas.Mover(lista, i, i + passo)) Acoes.GravarPainel(lista);
+        }
+        Item("Mover para antes", "\uE76B", () => Mover(-1));
+        Item("Mover para depois", "\uE76C", () => Mover(1));
+        Item("Tirar do painel", "\uE77A", () => Acoes.GravarPainel(Acoes.Painel.Where(x => x != id)));
+        menu.Items.Add(new MenuFlyoutSeparator());
+        Item("Personalizar o painel", "\uE70F", () => App.OpenSettings("painel"));
+        return menu;
+    }
+
+    private void Personalizar_Click(object sender, RoutedEventArgs e) => App.OpenSettings("painel");
+
     private void BuildScenes()
     {
-        var cenas = Conforto.Cenas.OfType<JsonObject>().Take(4).ToList();
+        var cenas = Conforto.Cenas.OfType<JsonObject>().ToList();
         string sig = string.Join("|", cenas.Select(x => $"{x["nome"]}:{Conforto.Describe(x)}"));
         if (sig != _scenesSig)
         {
             _scenesSig = sig;
             Scenes.Children.Clear();
+            Scenes.RowDefinitions.Clear();
             Scenes.ColumnDefinitions.Clear();
             _sceneButtons.Clear();
+            CenasBox.Visibility = cenas.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            int porLinha = Math.Clamp(cenas.Count, 1, 4);
+            for (int i = 0; i < porLinha; i++) Scenes.ColumnDefinitions.Add(new ColumnDefinition());
             for (int i = 0; i < cenas.Count; i++)
             {
                 string nome = cenas[i]["nome"]?.ToString() ?? "?";
-                Scenes.ColumnDefinitions.Add(new ColumnDefinition());
+                if (i % porLinha == 0) Scenes.RowDefinitions.Add(new RowDefinition());
                 var btn = new ToggleButton
                 {
                     HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -107,11 +173,11 @@ public sealed partial class MainPage : Page
                         Children =
                         {
                             new FontIcon { Glyph = Ui.SceneGlyph(nome), FontSize = 16, HorizontalAlignment = HorizontalAlignment.Center },
-                            new TextBlock { Text = nome, HorizontalAlignment = HorizontalAlignment.Center, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"] },
+                            new TextBlock { Text = nome, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"] },
                         },
                     },
                 };
-                ToolTipService.SetToolTip(btn, $"{Conforto.Describe(cenas[i])}\nBotão direito: editar");
+                ToolTipService.SetToolTip(btn, $"{Conforto.Describe(cenas[i])}{Hotkeys.Sufixo("cena:" + nome)}\nBotão direito: editar");
                 btn.ContextFlyout = SceneMenu(nome, cenas[i]["tema"]?.ToString(), cenas[i]["luz_noturna"]?.GetValue<bool>());
                 btn.Click += (_, _) =>
                 {
@@ -119,7 +185,8 @@ public sealed partial class MainPage : Page
                     Refresh();
                     Task.Run(() => Conforto.ApplyScene(nome));
                 };
-                Grid.SetColumn(btn, i);
+                Grid.SetRow(btn, i / porLinha);
+                Grid.SetColumn(btn, i % porLinha);
                 Scenes.Children.Add(btn);
                 _sceneButtons[nome] = btn;
             }
@@ -157,6 +224,7 @@ public sealed partial class MainPage : Page
         {
             _slidersSig = sig;
             Sliders.Children.Clear();
+            Sliders.RowDefinitions.Clear();
             _rows.Clear();
             if (temLamp)
             {
@@ -170,7 +238,7 @@ public sealed partial class MainPage : Page
                     Padding = new Thickness(0, 2, 0, 2),
                 };
                 cfgBtn.Click += (_, _) => App.OpenSettings("lampada");
-                Sliders.Children.Add(cfgBtn);
+                PorNaGrade(cfgBtn);
             }
             foreach (var m in mons)
             {
@@ -187,6 +255,15 @@ public sealed partial class MainPage : Page
         foreach (var m in mons) SetRow(m.Key, m.Value ?? 0, m.Ok);
     }
 
+    private void PorNaGrade(FrameworkElement e)
+    {
+        int i = Sliders.Children.Count;
+        if (i % 2 == 0) Sliders.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        Grid.SetRow(e, i / 2);
+        Grid.SetColumn(e, i % 2);
+        Sliders.Children.Add(e);
+    }
+
     private void AddRow(string id, string label, string glyph, bool enabled, Action<int> onChange, int min = 0)
     {
         var slider = new Slider { Minimum = min, Maximum = 100, IsEnabled = enabled, VerticalAlignment = VerticalAlignment.Center };
@@ -199,12 +276,12 @@ public sealed partial class MainPage : Page
         var icon = new FontIcon { Glyph = glyph, FontSize = 16, VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(slider, 1); Grid.SetColumn(text, 2);
         row.Children.Add(icon); row.Children.Add(slider); row.Children.Add(text);
-        Sliders.Children.Add(new StackPanel
+        PorNaGrade(new StackPanel
         {
             Spacing = 0,
             Children =
             {
-                new TextBlock { Text = label, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"], Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] },
+                new TextBlock { Text = label, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"], Opacity = 0.72, TextTrimming = TextTrimming.CharacterEllipsis },
                 row,
             },
         });
@@ -217,64 +294,5 @@ public sealed partial class MainPage : Page
         r.slider.IsEnabled = enabled;
         if ((int)r.slider.Value != value) r.slider.Value = value;
         r.text.Text = enabled ? $"{value}%" : "—";
-    }
-
-    // ---------------- cliques ----------------
-    private void LampTile_Click(object sender, RoutedEventArgs e)
-    {
-        Task.Run(Lamp.TogglePower);
-        Refresh();
-    }
-
-    private void OpenLamp_Click(object sender, RoutedEventArgs e) => App.Panel?.OpenPage(typeof(LampPage));
-
-    private void OpenProject_Click(object sender, RoutedEventArgs e) => App.Panel?.OpenPage(typeof(ProjectPage));
-
-    private void OpenDualSense_Click(object sender, RoutedEventArgs e) => App.Panel?.OpenPage(typeof(DualSensePage));
-
-    private void OpenPerifericos_Click(object sender, RoutedEventArgs e) => App.Panel?.OpenPage(typeof(PerifericosPage));
-
-    private void Rotate_Click(object sender, RoutedEventArgs e) => App.Tray?.RotateNow();
-
-    private void ThemeTile_Click(object sender, RoutedEventArgs e) => Core.SetDark(ThemeTile.IsChecked == true);
-
-    private void AgendaTile_Click(object sender, RoutedEventArgs e) => Core.ToggleOption("agenda_ativa");
-
-    private void JoinTile_Click(object sender, RoutedEventArgs e) => Core.ToggleOption("telas_juntas");
-
-    private void TvToggle_Click(object sender, RoutedEventArgs e)
-    {
-        RokuTv.Toggle();
-        Refresh();
-    }
-
-    private void TvSoTv_Click(object sender, RoutedEventArgs e) => RokuTv.SoTv(toggle: true);
-
-    private void ConsoleXbox_Click(object sender, RoutedEventArgs e) => Task.Run(() => ModoConsole.Abrir("xbox", soTv: true));
-
-    private void ConsoleSteam_Click(object sender, RoutedEventArgs e) => Task.Run(() => ModoConsole.Abrir("steam", soTv: true));
-
-    private void ConsoleAlternar_Click(object sender, RoutedEventArgs e) => Task.Run(() => ModoConsole.Alternar(soTv: true));
-
-    private void ConsoleSair_Click(object sender, RoutedEventArgs e) => Task.Run(() => ModoConsole.Sair(restaurarTelas: true));
-
-    private void AudioCiclo_Click(object sender, RoutedEventArgs e) => AudioSel.Ciclo();
-
-    private void AudioMenu_Opening(object sender, object e)
-    {
-        AudioMenu.Items.Clear();
-        var atual = AudioSel.SaidaAtual();
-        foreach (var nome in AudioSel.ListarNomes())
-        {
-            var n = nome;
-            var it = new RadioMenuFlyoutItem
-            {
-                Text = n,
-                GroupName = "audio",
-                IsChecked = string.Equals(atual, n, StringComparison.OrdinalIgnoreCase),
-            };
-            it.Click += (_, _) => Task.Run(() => { AudioSel.AtivarPorNome(n); Bus.Notify(); });
-            AudioMenu.Items.Add(it);
-        }
     }
 }

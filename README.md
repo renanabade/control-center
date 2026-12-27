@@ -74,10 +74,11 @@ Sem a lâmpada configurada, o resto (telas, tema, cenas, projetar) funciona norm
 | Clique no ícone da bandeja | Abre o painel no **monitor onde está o cursor**. Clicar fora ou apertar Esc fecha. |
 | Botão direito no ícone | Menu completo: cenas, predefinições, timer, projetar, **TV e Console**, **Áudio**, tema, agenda, configurações. |
 | Botão direito numa cena (no painel) | Escolher o tema da cena, ligar ou não a Luz Noturna, ou **salvar o estado atual na cena**. |
-| `Ctrl+Alt+R` | Gira o monitor escolhido em **Configurações → Aparelhos**. O atalho pode ser trocado ou desligado lá. |
-| `Win+Ctrl+Shift+D` | Alterna o tema claro/escuro. O atalho pode ser trocado ou desligado lá. |
-| Atalhos opcionais (em Aparelhos) | Abrir/fechar painel (`atalho_painel`), ligar/desligar tela (`atalho_tela`) e alternar áudio (`atalho_audio`). |
-| Atalhos do DualSense | `Share+Options` (toque = TV, segurar = Só TV), `Mute` duplo (áudio), `Mute+R1/L1` (Alt+Tab), `Mute+△` (mover janela para a TV), `Mute+□` (Xbox ↔ Steam), `Mute+Setas` (emulação). |
+| `Ctrl+Alt+R` | Gira o monitor escolhido em **Configurações → Aparelhos**. |
+| `Win+Ctrl+Shift+D` | Alterna o tema claro/escuro. |
+| Outros atalhos | Em **Configurações → Atalhos e comandos**, qualquer ação do app, ou um comando seu, em qualquer combinação. Os de cima também podem ser trocados. |
+| Botão direito num bloco do painel | Mudar de lugar ou tirar. Os blocos são escolhidos em **Configurações → Painel**. |
+| Atalhos do DualSense (de fábrica, todos trocáveis menos o Alt+Tab) | `Share+Options` (toque = TV, segurar = Só TV), `Mute` duplo (áudio), `Mute+R1/L1` (Alt+Tab), `Mute+△` (mover janela para a TV), `Mute+□` (Xbox ↔ Steam), `Mute+Setas` (emulação). |
 
 ### Como as cenas funcionam
 
@@ -112,8 +113,8 @@ O que falta melhorar ou testar com o aparelho na mão está nas
 - [docs/dualsense.md](docs/dualsense.md): controle DualSense, luz, emulação, modo automático, drivers e periféricos.
 - [docs/problemas.md](docs/problemas.md): solução de problemas.
 - [docs/arquitetura.md](docs/arquitetura.md): como o código está organizado e como testar.
-- [docs/adr/001-arquitetura-alexa-debian.md](docs/adr/001-arquitetura-alexa-debian.md): decisão de arquitetura em duas camadas (Alexa + Debian 24/7 vs. API Windows na LAN).
-- [docs/guia-final-alexa-debian.md](docs/guia-final-alexa-debian.md): passo a passo para ativar a API no Windows, subir o `tools/alexa-adapter` no Debian, configurar Alexa/Cloudflare Tunnel, Webhooks e checklist final.
+- [docs/adr/001](docs/adr/001-arquitetura-alexa-debian.md) e [docs/adr/002](docs/adr/002-api-no-servidor.md): decisões de arquitetura (casa e PC separados, e a API no servidor).
+- [docs/guia-final-alexa-debian.md](docs/guia-final-alexa-debian.md): passo a passo para subir a API no Debian, configurar a Alexa e o Cloudflare Tunnel, webhooks e checklist final.
 - [docs/desempenho.md](docs/desempenho.md): o que deixa o app leve, medições e pendências.
 
 ## Onde ficam os dados
@@ -135,7 +136,7 @@ O menu da bandeja tem **Abrir pasta de configuração** e **Abrir log**.
 | Parte | Tecnologias |
 |---|---|
 | App da bandeja | C#, .NET 10, WinUI 3 (Windows App SDK), HidSharp, ViGEm Client, CoreAudio COM, Roku ECP |
-- **API opcional** | ASP.NET Core (minimal APIs), JWT, FluentValidation, EF Core com SQLite (histórico + `Idempotency-Key`), SSE (`/api/v1/eventos`), Webhooks (`HMAC-SHA256`), OpenAPI e Swagger, health checks, serviço do Windows, named pipes |
+| **API opcional** | ASP.NET Core (minimal APIs), JWT, FluentValidation, EF Core com SQLite (histórico + `Idempotency-Key`), SSE (`/api/v1/eventos`), Webhooks (`HMAC-SHA256`), OpenAPI e Swagger, health checks, serviço do Windows, named pipes |
 | Testes e entrega | xUnit, WebApplicationFactory, Docker, GitHub Actions |
 | Ferramenta das lâmpadas | Python, para buscar as chaves na conta do Smart Life |
 

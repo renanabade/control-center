@@ -1,0 +1,26 @@
+<Page
+    x:Class="WinControl.Pages.ConfigPainelPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent">
+
+    <ScrollViewer>
+        <StackPanel Padding="28,24" Spacing="14" MaxWidth="720" HorizontalAlignment="Left">
+            <TextBlock Text="Painel" Style="{StaticResource SubtitleTextBlockStyle}" />
+
+            <Border Style="{StaticResource ConfigCardStyle}">
+                <StackPanel Spacing="12" MinWidth="560">
+                    <TextBlock Text="Blocos" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="Os botões do painel que abre no relógio, na ordem em que aparecem. Qualquer ação serve: uma cena, um app da TV, uma saída de som ou um comando seu." />
+                    <StackPanel x:Name="Linhas" Spacing="2" />
+                    <ContentControl x:Name="Adicionar" HorizontalContentAlignment="Stretch" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Ver o painel" Click="Ver_Click" />
+                        <Button Content="Restaurar os blocos de fábrica" Click="Restaurar_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -100,7 +100,10 @@ public static class Theme
         catch { return null; }
     }
 
-    public static bool IsDark() => Read("AppsUseLightTheme") == 0;
+    /// <summary>Só para capturar as telas nos dois temas, sem trocar o do Windows.</summary>
+    internal static bool? Forcado;
+
+    public static bool IsDark() => Forcado ?? Read("AppsUseLightTheme") == 0;
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr SendMessageTimeoutW(IntPtr hWnd, uint msg, UIntPtr wParam, string? lParam,

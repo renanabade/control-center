@@ -46,13 +46,6 @@ public static partial class Jogos
     private static readonly List<(int pid, string key)> Rodando = new();
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(6) };
 
-    // executáveis que moram na pasta do jogo mas não são o jogo
-    private static readonly string[] Ignorar =
-    {
-        "launcher", "crash", "anticheat", "easyanticheat", "beservice", "battleye", "unins", "setup", "redist",
-        "vcredist", "vc_redist", "dxsetup", "dotnet", "ubisoftconnect", "upc", "eac", "report", "updater", "helper",
-    };
-
     private static readonly string[] DllsDeControle = { "xinput1_4.dll", "xinput1_3.dll", "xinput9_1_0.dll", "dinput8.dll", "gameinput.dll" };
 
     public static void Start()
@@ -202,8 +195,7 @@ public static partial class Jogos
     {
         try
         {
-            string name = Path.GetFileNameWithoutExtension(exe).ToLowerInvariant();
-            if (Ignorar.Any(name.Contains)) return;
+            if (NaoEhJogo.Conferir(Path.GetFileNameWithoutExtension(exe))) return;
             var (key, nome, appid) = Identify(exe);
             if (key == null)
             {

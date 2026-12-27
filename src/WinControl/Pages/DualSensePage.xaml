@@ -27,25 +27,11 @@
                     Padding="8,6" ToolTipService.ToolTip="Atalhos do DualSense">
                 <FontIcon Glyph="&#xE897;" FontSize="14" />
                 <Button.Flyout>
-                    <Flyout>
-                        <StackPanel MaxWidth="280" Spacing="6">
-                            <TextBlock Text="Atalhos do DualSense" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
-                                       Text="• Share + Options (toque): liga/desliga a TV" />
-                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
-                                       Text="• Share + Options (segurar): modo Só TV" />
-                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
-                                       Text="• Mute (toque duplo): próxima saída de áudio" />
-                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
-                                       Text="• Mute + Setas: troca emulação (nativo / Xbox 360 / PS4)" />
-                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
-                                       Text="• Mute + R1 / L1: Alt+Tab (solte Mute para confirmar)" />
-                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
-                                       Text="• Mute + △: puxar janela/jogo ativo para a TV" />
-                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
-                                       Text="• Mute + □: alternar Xbox ↔ Steam Big Picture na TV" />
-                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
-                                       Text="• Modo desktop: L2 deixa o mouse preciso, △ abre teclado virtual" />
+                    <Flyout Opening="Ajuda_Opening">
+                        <StackPanel MaxWidth="320" Spacing="6">
+                            <TextBlock Text="Atalhos do controle" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <StackPanel x:Name="Ajuda" Spacing="4" />
+                            <HyperlinkButton Content="Trocar os atalhos" Padding="0,4" Click="TrocarAtalhos_Click" />
                         </StackPanel>
                     </Flyout>
                 </Button.Flyout>
@@ -121,21 +107,21 @@
                     <StackPanel>
                         <TextBlock Text="DualSense" HorizontalAlignment="Center" />
                         <TextBlock Text="Nativo, sem emulação" HorizontalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                   Opacity="0.75" />
                     </StackPanel>
                 </ToggleButton>
                 <ToggleButton x:Name="ModeX360" Tag="Xbox360" Click="Mode_Click" HorizontalAlignment="Stretch" Padding="8,10">
                     <StackPanel>
                         <TextBlock Text="Xbox 360" HorizontalAlignment="Center" />
                         <TextBlock Text="Funciona em quase todo jogo" HorizontalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                   Opacity="0.75" />
                     </StackPanel>
                 </ToggleButton>
                 <ToggleButton x:Name="ModePs4" Tag="Ps4" Click="Mode_Click" HorizontalAlignment="Stretch" Padding="8,10">
                     <StackPanel>
                         <TextBlock Text="PS4" HorizontalAlignment="Center" />
                         <TextBlock Text="DualShock 4, ícones PlayStation" HorizontalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                   Opacity="0.75" />
                     </StackPanel>
                 </ToggleButton>
                 <TextBlock x:Name="Hint" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"

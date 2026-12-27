@@ -13,6 +13,8 @@ O control-center fala direto com o DualSense (e o DualSense Edge), por USB ou Bl
 
 ## Atalho no controle
 
+Estes são os atalhos de fábrica. Todos podem ser trocados em **Configurações → Atalhos e comandos**, menos o Alt+Tab (`Mute + R1/L1`).
+
 Segure **Mute** e aperte o direcional, sem sair do jogo:
 
 | Combinação | Modo |
@@ -24,7 +26,7 @@ Segure **Mute** e aperte o direcional, sem sair do jogo:
 
 A confirmação é uma vibração curta. Em toda troca de modo a barra apaga por 1,5 s e acende respirando na cor do
 novo modo (com **Cor por modo** ligado, cada modo tem a sua: `cor`, `cor_xbox360`, `cor_ps4`). Com o automático
-ligado e um jogo aberto, a troca fica gravada para aquele jogo. O LED do Mute fica sempre apagado. Emulando, o direcional não chega ao jogo enquanto o Mute está segurado.
+ligado e um jogo aberto, a troca fica gravada para aquele jogo. O LED do Mute fica sempre apagado. Emulando, o direcional e os botões △ ○ ✕ □ não chegam ao jogo enquanto o Mute está segurado.
 
 ## Automático por jogo
 
@@ -33,7 +35,7 @@ quando ele fecha:
 
 1. **Percebe o jogo** quando a janela dele vem para a frente (um jogo já aberto antes do app também conta). Conta como jogo um `.exe` dentro de `steamapps\common`
    (qualquer disco), das pastas da Epic/Ubisoft/GOG/EA, das suas `pastas_extras`, da lista de jogos do Windows
-   (Game Bar), ou que carregue uma biblioteca de controle (XInput/DirectInput/GameInput).
+   (Game Bar), ou que carregue uma biblioteca de controle (XInput/DirectInput/GameInput). Navegadores e o NVIDIA App carregam essa biblioteca e são ignorados.
 2. **Consulta a loja da Steam** uma vez: jogo com a categoria *DualSense Controller Support* → **nativo**; sem ela →
    **PS4**. Jogos fora da Steam são buscados pelo nome da pasta. Sem resposta, usa o `padrao`.
 3. **Aprende:** trocar o modo com o jogo aberto grava a escolha para aquele jogo. O botão ↻ na página esquece o jogo

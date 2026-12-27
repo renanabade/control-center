@@ -7,7 +7,6 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -29,9 +28,11 @@
         </Grid>
 
         <!-- com várias neste lugar: o nome marca quais os controles abaixo ajustam, o ícone liga ou apaga aquela na hora -->
-        <Grid x:Name="Chips" Grid.Row="1" Padding="20,0,20,8" ColumnSpacing="6" RowSpacing="6" Visibility="Collapsed" />
+        <ScrollViewer Grid.Row="1">
+        <StackPanel>
+        <Grid x:Name="Chips" Padding="20,0,20,8" ColumnSpacing="6" RowSpacing="6" Visibility="Collapsed" />
 
-        <Grid x:Name="Body" Grid.Row="2" Padding="20,4,20,12" ColumnSpacing="28">
+        <Grid x:Name="Body" Padding="20,4,20,16" ColumnSpacing="28">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition />
                 <ColumnDefinition />
@@ -93,38 +94,6 @@
                             <ColumnDefinition />
                             <ColumnDefinition />
                         </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition />
-                            <RowDefinition />
-                        </Grid.RowDefinitions>
-                        <Button Tag="1,0" Click="Preset_Click" HorizontalAlignment="Stretch" Padding="4,8">
-                            <StackPanel>
-                                <TextBlock Text="Noite" HorizontalAlignment="Center" />
-                                <TextBlock Text="1%" HorizontalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            </StackPanel>
-                        </Button>
-                        <Button Grid.Column="1" Tag="35,15" Click="Preset_Click" HorizontalAlignment="Stretch" Padding="4,8">
-                            <StackPanel>
-                                <TextBlock Text="Relaxar" HorizontalAlignment="Center" />
-                                <TextBlock Text="35%" HorizontalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            </StackPanel>
-                        </Button>
-                        <Button Grid.Row="1" Tag="50,50" Click="Preset_Click" HorizontalAlignment="Stretch" Padding="4,8">
-                            <StackPanel>
-                                <TextBlock Text="Padrão" HorizontalAlignment="Center" />
-                                <TextBlock Text="50%" HorizontalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            </StackPanel>
-                        </Button>
-                        <Button Grid.Row="1" Grid.Column="1" Tag="100,100" Click="Preset_Click" HorizontalAlignment="Stretch" Padding="4,8">
-                            <StackPanel>
-                                <TextBlock Text="Foco" HorizontalAlignment="Center" />
-                                <TextBlock Text="100%" HorizontalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            </StackPanel>
-                        </Button>
                     </Grid>
                 </StackPanel>
 
@@ -152,5 +121,7 @@
                 </StackPanel>
             </StackPanel>
         </Grid>
+        </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Page>

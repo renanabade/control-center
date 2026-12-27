@@ -19,7 +19,6 @@ src/WinControl/
     Core.cs            controles da lâmpada, poller, vigia da Luz Noturna, autostart
     Lamp.cs            Lampada (estado e comandos de uma, fallback Bluetooth) e Lamp (quais moram nesta rede, comandos de todas as daqui)
     Rede.cs            em que lugar o PC está, pelo MAC do roteador
-    Tuya.cs            protocolo local Tuya 3.3 (TCP 6668, AES-ECB) e 3.5 (AES-GCM, chave por conexão); avisos UDP (6666/6667)
     Ble.cs             protocolo Tuya BLE (GATT 2b10/2b11, AES-CBC, chave de sessão) para acordar a lâmpada
     Conforto.cs        cenas, agenda, conforto.json
     Theme.cs           tema claro/escuro e Luz Noturna (registro + broadcast, aviso de mudança na chave)
@@ -31,14 +30,28 @@ src/WinControl/
     ApiServico.cs      estado e controle do serviço da API (instalar, ligar, desligar), sempre pelo UAC
     DisplayProjection.cs  projetar (o mesmo do Win+P)
     Rotation.cs        gira o monitor escolhido, identificado pelo EDID, nunca pela ordem das telas (CCD)
+    Acoes.cs           catálogo de tudo que o app faz: a mesma ação serve de bloco no painel, atalho, gesto do controle e item de menu
     Hotkeys.cs         atalhos configuráveis, por hook de teclado, que funciona mesmo com a combinação registrada por outro programa
+  Nucleo/              lógica pura e testada: teclas, migração dos atalhos, gestos do DualSense, respostas da TV
+  Capturas.cs          só no Debug: `--capturas=pasta` grava uma imagem de cada tela com dados de mentira (exige CONTROL_CENTER_DIR)
+src/ControlCenter.Aparelhos/   protocolos da rede local, usados pelo app e pela API
+  Tuya.cs              protocolo local Tuya 3.3 (TCP 6668, AES-ECB) e 3.5 (AES-GCM, chave por conexão); avisos UDP (6666/6667)
 src/ControlCenter.Contracts/   mensagens e protocolo do pipe, usados pelo app e pela API
 src/ControlCenter.Api/         API REST (ASP.NET Core): veja api.md
+  Casa/                TV Roku e lâmpadas direto pela rede, sem o PC
+  Alexa/               rota da Alexa Skill: assinatura da Amazon e intents
 tests/ControlCenter.Api.Tests/ xUnit + WebApplicationFactory
+tests/WinControl.Tests/        xUnit do que o app decide sem tela nem hardware (src/WinControl/Nucleo)
 tools/
+  alexa/modelo-pt-BR.json   frases e intents da skill, para importar no console da Amazon
   pegar_chave.py       busca id + local_key pelo login QR do Smart Life
   instalar-servico.ps1, remover-servico.ps1   a API como serviço do Windows
 ```
+
+## Uma função nova
+
+Crie a ação em `Acoes.Montar()`. Ela já aparece na busca de atalhos, gestos e blocos do painel. `Disponivel` e `Aba` dizem
+quando falta configurar e onde: o bloco mostra "Configurar" e leva até lá.
 
 ## Fluxo de dados
 

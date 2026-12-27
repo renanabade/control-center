@@ -33,6 +33,9 @@ public partial class App : Application
         var argv = Environment.GetCommandLineArgs();
         if (argv.Contains("--selftest")) { SelfTest.Run(argv.Contains("--selftest-write")); return; }
 
+#if DEBUG
+        if (argv.FirstOrDefault(a => a.StartsWith("--capturas=")) is { } destino) { Capturas.Iniciar(destino[11..]); return; }
+#endif
         // instância única: abrir de novo só mostra o painel da que já está rodando
         _instance = new Mutex(true, "WinControlSingleInstance", out bool first);
         _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "WinControlShowPanel");
@@ -44,7 +47,6 @@ public partial class App : Application
         }
 
         Ui.Queue = DispatcherQueue.GetForCurrentThread();
-        Core.PanelFromHotkey = () => Ui.Run(() => OpenPanel().TogglePanel());
         Core.Start();
         Tray = new Tray(() => OpenPanel().TogglePanel(), Quit);
 
@@ -68,6 +70,7 @@ public partial class App : Application
         if (page == "lamp") Panel!.OpenPage(typeof(Pages.LampPage));
         else if (page == "project") Panel!.OpenPage(typeof(Pages.ProjectPage));
         else if (page == "dualsense") Panel!.OpenPage(typeof(Pages.DualSensePage));
+        else if (page == "tv") Panel!.OpenPage(typeof(Pages.TvPage));
         else if (page == "perifericos") Panel!.OpenPage(typeof(Pages.PerifericosPage));
         else if (!argv.Contains("--background") && page == null) OpenPanel().ShowNearTray();
     }

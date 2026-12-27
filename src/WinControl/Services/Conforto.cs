@@ -23,10 +23,13 @@ public static class Conforto
       "agenda": [],
       "monitor_girar": "",
       "girar_sentido": 90,
-      "atalho_girar": "Ctrl+Alt+R",
-      "atalho_tema": "Win+Ctrl+Shift+D",
       "tela_alternar": "",
-      "atalho_tela": "",
+      "atalhos": [
+        { "teclas": "Ctrl+Alt+R", "acao": "tela.girar" },
+        { "teclas": "Win+Ctrl+Shift+D", "acao": "tema" }
+      ],
+      "painel": ["lampada.alternar", "tv.alternar", "audio.proxima", "telas", "tema", "controle", "agenda", "tela.girar", "perifericos"],
+      "comandos": [],
       "luz_noturna_lampada": true,
       "luz_noturna_brilho": 1,
       "luz_noturna_temperatura": 0,
@@ -48,6 +51,8 @@ public static class Conforto
     public static volatile string? Cena;     // cena ativa (destaque no painel)
     private static DateTime _mtime;
     private static (DateOnly day, string hora)? _lastSlot;
+
+    public static JsonNode? DeFabrica(string key) => JsonNode.Parse(DefaultsJson)![key]?.DeepClone();
 
     public static bool Flag(string key) => Conf[key]?.GetValue<bool>() ?? false;
 
@@ -89,6 +94,7 @@ public static class Conforto
             {
                 foreach (var item in Agenda.OfType<JsonObject>().Where(i => i["cena"]?.ToString() == nomeOriginal)) item["cena"] = novo;
                 if (Cena == nomeOriginal) Cena = novo;
+                Acoes.Renomear("cena:" + nomeOriginal, "cena:" + novo);
             }
         }
         else lista.Add(cena);
@@ -119,10 +125,12 @@ public static class Conforto
         try
         {
             var data = (JsonObject)JsonNode.Parse(File.ReadAllText(AppPaths.Conforto))!;
+            bool migrou = AtalhosConf.Migrar(data);
             var merged = (JsonObject)JsonNode.Parse(DefaultsJson)!;
             foreach (var kv in data) merged[kv.Key] = kv.Value?.DeepClone();
             Conf = merged;
             _mtime = File.GetLastWriteTimeUtc(AppPaths.Conforto);
+            if (migrou) Save();
         }
         catch (Exception e)
         {

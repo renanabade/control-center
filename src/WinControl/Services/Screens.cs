@@ -69,6 +69,9 @@ public static class Screens
 
     public static IReadOnlyList<Monitor> Monitors { get { lock (Gate) return _monitors.ToList(); } }
 
+    /// <summary>Monitores de mentira, para capturar as telas do app sem mexer nos de verdade.</summary>
+    internal static void Simular(IEnumerable<Monitor> lista) { lock (Gate) _monitors = lista.ToList(); }
+
     public static void Refresh() { _wantRefresh = true; Wake.Set(); }
 
     public static void SetBrightness(string key, int v)

@@ -30,6 +30,8 @@ public static class DualSense
         public bool LuzDualsense { get; set; } = true;
         /// <summary>Fora de jogo, o DualSense comanda o Windows como mouse e teclado.</summary>
         public bool ModoDesktop { get; set; }
+        /// <summary>O que cada gesto faz (Gestos.Todos). Ausente: a ação de fábrica. Vazio: nada.</summary>
+        public Dictionary<string, string> Atalhos { get; set; } = [];
         /// <summary>Escolhe o modo pelo jogo aberto (Jogos.cs); sem jogo, fica no nativo.</summary>
         public bool Automatico { get; set; }
     }
@@ -109,7 +111,7 @@ public static class DualSense
     /// <summary>Ao sair: tira o controle virtual e devolve o real aos jogos.</summary>
     public static void Stop()
     {
-        LiberarAltTab();
+        Reconhecedor.Soltar();
         ReleaseBus();
         HidHide(false);
     }
@@ -149,6 +151,19 @@ public static class DualSense
     public static void SetLuzDualsense(bool on) { Cfg.LuzDualsense = on; _forceSend = true; Changed(); }
 
     public static void SetModoDesktop(bool on) { Cfg.ModoDesktop = on; Save(); PadEvent.Set(); Bus.Notify(); }
+
+    public static string AcaoDoGesto(string gesto) =>
+        Cfg.Atalhos.TryGetValue(gesto, out var a) ? a : Gestos.Todos.FirstOrDefault(g => g.Id == gesto)?.Padrao ?? "";
+
+    /// <summary>Troca o dicionário inteiro: a leitura do controle usa o atual em outra thread.</summary>
+    public static void DefinirGesto(string gesto, string acao)
+    {
+        Cfg.Atalhos = new(Cfg.Atalhos) { [gesto] = acao };
+        Save();
+        Bus.Notify();
+    }
+
+    public static void RestaurarGestos() { Cfg.Atalhos = []; Save(); Bus.Notify(); }
 
     public static void SetModo(Modo m)
     {
@@ -258,7 +273,7 @@ public static class DualSense
                         if (o < 0 || n < o + 53) continue;
                         var span = new ReadOnlySpan<byte>(buf, o, n - o);
                         UpdateBattery(span);
-                        bool muteHeld = Shortcut(span);
+                        bool muteHeld = Reconhecedor.Processar(span, DateTime.UtcNow);
                         bool modoDesktopAtivo = Cfg.ModoDesktop && Jogos.Atual == null && !muteHeld;
                         desktop.Processar(span, modoDesktopAtivo);
                         Forward(span, muteHeld);
@@ -272,7 +287,7 @@ public static class DualSense
             catch (Exception e) { Log.Write($"DualSense desconectado: {e.Message}"); }
             finally
             {
-                LiberarAltTab();
+                Reconhecedor.Soltar();
                 try { stream.Dispose(); } catch { }
                 _stream = null;
                 Conectado = false;
@@ -394,159 +409,38 @@ public static class DualSense
         OutputEvent.Set();
     }
 
-    // ---------------- atalhos: Mute + direcional/R1/L1/△/□, toque no Mute (som), Share+Options (TV) ----------------
-    private static int _lastDpad = 8;
+    // ---------------- gestos ----------------
     private static DateTime _buzzUntil;
-    private static bool _muteSegurado;
-    private static bool _muteUsouCombo;
-    private static DateTime _ultimoMuteTap = DateTime.MinValue;
-    private static bool _altTabAtivo;
-    private static bool _lastR1, _lastL1, _lastTri, _lastQuad;
-    private static DateTime? _comboTvInicio;
-    private static bool _comboTvSegurou;
-    private static DateTime _ultimoTv;
 
-    private static void LiberarAltTab()
+    private static readonly Gestos Reconhecedor = new()
     {
-        if (!_altTabAtivo) return;
-        _altTabAtivo = false;
-        try { DualSenseDesktop.AltTabFinalizar(); } catch { }
-    }
+        AoReconhecer = gesto =>
+        {
+            // sem ação, ou com ela indisponível (TV não configurada), o gesto não vibra nem avisa: pode ser só um toque sem querer
+            if (Acoes.Buscar(AcaoDoGesto(gesto)) is not { } a) return;
+            Task.Run(() =>
+            {
+                if (!a.PodeUsar) return;
+                ConfirmarAtalho(gesto == "share_options_segurar" ? 380 : 180);
+                Log.Write($"gesto do controle: {gesto} -> {a.Id}");
+                Acoes.Executar(a.Id).Wait();
+                // com o controle na mão, a troca de emulação não aparece em lugar nenhum
+                if (a.Id.StartsWith("controle.")) Ui.Run(() => App.Tray?.Balloon("Controle", a.Nome + (a.Ativa!() ? "" : ": desligado")));
+            });
+        },
+        AltTab = (primeiro, voltar) =>
+        {
+            if (primeiro) DualSenseDesktop.AltTabIniciar(voltar); else DualSenseDesktop.AltTabPasso(voltar);
+            ConfirmarAtalho(80);
+        },
+        FimAltTab = () => { try { DualSenseDesktop.AltTabFinalizar(); } catch (Exception e) { Log.Write($"Alt+Tab do controle: {e.Message}"); } },
+    };
 
-    private static void ConfirmarAtalho(int ms = 180)
+    private static void ConfirmarAtalho(int ms)
     {
         _buzzUntil = DateTime.Now.AddMilliseconds(ms);
         _forceSend = true;
         OutputEvent.Set();
-    }
-
-    /// <summary>Trata Mute + ↑/←/→/↓/R1/L1/△/□, toque no Mute (áudio) e Share+Options (TV); devolve true enquanto Mute está segurado.</summary>
-    private static bool Shortcut(ReadOnlySpan<byte> d)
-    {
-        bool mute = (d[9] & 0x04) != 0;
-        int dpad = d[7] & 0x0F;
-        bool quad = (d[7] & 0x10) != 0;
-        bool tri = (d[7] & 0x80) != 0;
-        bool l1 = (d[8] & 0x01) != 0;
-        bool r1 = (d[8] & 0x02) != 0;
-        bool shareOptions = (d[8] & 0x30) == 0x30;   // 0x10 = Create/Share, 0x20 = Options
-
-        if (mute && dpad != _lastDpad)
-        {
-            (Action? act, string txt) = dpad switch
-            {
-                0 => ((Action?)(() => SetModo(Modo.DualSense)), Label(Modo.DualSense)),
-                6 => (() => SetModo(Modo.Xbox360), Label(Modo.Xbox360)),
-                2 => (() => SetModo(Modo.Ps4), Label(Modo.Ps4)),
-                4 => (() => SetAutomatico(!Cfg.Automatico), Cfg.Automatico ? "Automático desligado" : "Automático ligado"),
-                _ => (null, ""),
-            };
-            if (act != null)
-            {
-                _muteUsouCombo = true;
-                act();
-                ConfirmarAtalho(180);
-                Log.Write($"atalho do controle: {txt}");
-                Ui.Run(() => App.Tray?.Balloon("Controle", txt));
-            }
-        }
-
-        if (mute)
-        {
-            _muteSegurado = true;
-            if (dpad != 8) _muteUsouCombo = true;
-
-            // Mute + R1 / L1: Alt+Tab completo (segure Mute, navegue com R1/L1, solte Mute para confirmar)
-            if (r1 && !_lastR1)
-            {
-                _muteUsouCombo = true;
-                if (!_altTabAtivo) { _altTabAtivo = true; DualSenseDesktop.AltTabIniciar(voltar: false); }
-                else DualSenseDesktop.AltTabPasso(voltar: false);
-                ConfirmarAtalho(80);
-            }
-            if (l1 && !_lastL1)
-            {
-                _muteUsouCombo = true;
-                if (!_altTabAtivo) { _altTabAtivo = true; DualSenseDesktop.AltTabIniciar(voltar: true); }
-                else DualSenseDesktop.AltTabPasso(voltar: true);
-                ConfirmarAtalho(80);
-            }
-            // Mute + △: puxa a janela/jogo em foco para a TV
-            if (tri && !_lastTri)
-            {
-                _muteUsouCombo = true;
-                ConfirmarAtalho(180);
-                Task.Run(RokuTv.MoverJanelaAtivaParaTv);
-            }
-            // Mute + □: alterna Xbox ↔ Steam Big Picture na TV
-            if (quad && !_lastQuad)
-            {
-                _muteUsouCombo = true;
-                ConfirmarAtalho(220);
-                Task.Run(() => ModoConsole.Alternar(soTv: true));
-            }
-        }
-        else if (_muteSegurado)
-        {
-            bool usouCombo = _muteUsouCombo;
-            _muteSegurado = false;
-            _muteUsouCombo = false;
-            LiberarAltTab();
-            if (!usouCombo && AudioSel.Cfg.Ativo)
-            {
-                var agora = DateTime.UtcNow;
-                if ((agora - _ultimoMuteTap).TotalMilliseconds <= 450)
-                {
-                    _ultimoMuteTap = DateTime.MinValue;
-                    ConfirmarAtalho(180);
-                    AudioSel.Ciclo();
-                }
-                else
-                {
-                    _ultimoMuteTap = agora;
-                }
-            }
-            else
-            {
-                _ultimoMuteTap = DateTime.MinValue;
-            }
-        }
-
-        _lastR1 = r1;
-        _lastL1 = l1;
-        _lastTri = tri;
-        _lastQuad = quad;
-
-        // Share + Options: toque = toggle TV; segurar (>= 750 ms) = modo Só TV
-        if (shareOptions)
-        {
-            _comboTvInicio ??= DateTime.Now;
-            if (!_comboTvSegurou && (DateTime.Now - _comboTvInicio.Value).TotalMilliseconds >= 750)
-            {
-                _comboTvSegurou = true;
-                if (RokuTv.Cfg.Ativo && (DateTime.Now - _ultimoTv).TotalSeconds >= 2)
-                {
-                    _ultimoTv = DateTime.Now;
-                    ConfirmarAtalho(380);
-                    RokuTv.SoTv(toggle: true);
-                }
-            }
-        }
-        else if (_comboTvInicio is { } ini)
-        {
-            if (!_comboTvSegurou && (DateTime.Now - ini).TotalMilliseconds >= 40 &&
-                RokuTv.Cfg.Ativo && (DateTime.Now - _ultimoTv).TotalSeconds >= 2)
-            {
-                _ultimoTv = DateTime.Now;
-                ConfirmarAtalho(180);
-                RokuTv.Toggle(desligarTv: true);
-            }
-            _comboTvInicio = null;
-            _comboTvSegurou = false;
-        }
-
-        _lastDpad = dpad;
-        return mute;
     }
 
     private static void Forward(ReadOnlySpan<byte> d, bool muteHeld)
@@ -558,8 +452,8 @@ public static class DualSense
         int dpad = muteHeld ? 8 : b0 & 0x0F;
         if (muteHeld)
         {
-            // evita que Mute+R1/L1/△/□ vazem para o jogo
-            b0 = (byte)(b0 & ~(0x10 | 0x80));
+            // evita que as combinações com o Mute vazem para o jogo
+            b0 = (byte)(b0 & 0x0F);
             b1 = (byte)(b1 & ~(0x01 | 0x02));
         }
         // o giroscópio muda todo relatório; sticks, gatilhos e botões, quase nunca: só envia quando eles mudam
