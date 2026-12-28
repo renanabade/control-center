@@ -3,7 +3,7 @@
 API REST para controlar o control-center por outros aparelhos da rede: celular, outro PC, automações.
 
 **É opcional e vem desligada.** Sem ela, o app funciona igual e nem abre o pipe. Tudo se controla em **Configurações →
-API remota**: instalar, ligar, desligar, deixar sempre ligada, trocar a senha e remover.
+Servidor e API**: instalar, ligar, desligar, deixar sempre ligada, trocar a senha e remover.
 
 ## Como funciona
 
@@ -39,7 +39,7 @@ Com Docker, também simulado: copie `.env.example` para `.env`, preencha e rode 
 
 ### De verdade, como serviço do Windows
 
-Pelo app: **Configurações → API remota → Instalar**. O Windows pede a confirmação de administrador e abre a janela do
+Pelo app: **Configurações → Servidor e API → Instalar**. O Windows pede a confirmação de administrador e abre a janela do
 instalador. É preciso ter a pasta do projeto e o .NET 10 SDK, porque o script compila a API.
 
 | Na aba | O que faz | Serviço | Início com o Windows |
@@ -113,8 +113,11 @@ a assinatura da Amazon, o id da skill e o horário de cada pedido. Veja o [guia]
 
 ### Sem o PC
 
-Com `Ponte:Modo=Nenhuma`, `Casa:Lampadas=true` e `Casa:RokuIp`, a API controla as lâmpadas e a TV direto pela rede. As rotas
-da lâmpada são as mesmas, e valem para todas as do `lamp_config.json` na pasta de dados. As rotas do PC respondem `503`.
+No modo `Ponte:Modo=WebSocket`, o app do PC se conecta à API em `/api/v1/pc/conexao` com a chave `Ponte:ChavePc`, e os
+comandos dele chegam por aí ([guia](guia-final-alexa-debian.md)). Sem PC, use `Ponte:Modo=Nenhuma`.
+
+Com `Casa:Lampadas=true` e `Casa:RokuIp`, a API controla as lâmpadas e a TV direto pela rede. As rotas
+da lâmpada são as mesmas, e valem para todas as do `lamp_config.json` na pasta de dados. Sem o PC conectado, as rotas dele respondem `503`.
 
 ### Comportamentos que valem conhecer
 

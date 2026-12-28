@@ -11,7 +11,7 @@ Quase tudo se ajusta em bandeja → **Configurações**, sem editar arquivo.
 | **Cenas e agenda** | Editor de cenas, horários da agenda, predefinições da lâmpada e o que a Luz Noturna faz com as lâmpadas. |
 | **TV e som** | Achar a TV Roku na rede, dizer qual tela e entrada são dela, e escolher as saídas de som. |
 | **Aparelhos** | Monitor do giro e sentido, tela que liga e desliga, modelos extras de periféricos, pastas de jogos e modo padrão. |
-| **API remota** | Instalar, ligar, desligar, deixar sempre ligada, trocar a senha e remover. Veja [api.md](api.md). |
+| **Servidor e API** | Conectar este PC ao servidor da casa (`servidor.json`). API neste PC: instalar, ligar, desligar, deixar sempre ligada, trocar a senha e remover. Veja [api.md](api.md). |
 
 ## Arquivos
 

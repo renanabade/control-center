@@ -72,7 +72,7 @@ DisplayPort/HDMI que está ativa.
 ## API
 
 - **`503` nos comandos:** o app da bandeja está fechado, ou a API não está ativa nele.
-- **Outro aparelho não alcança a API:** o firewall só abre a porta em redes particulares. A aba **API remota** avisa
+- **Outro aparelho não alcança a API:** o firewall só abre a porta em redes particulares. A aba **Servidor e API** avisa
   quando a rede é pública.
 
 ## Aviso do Windows ao abrir

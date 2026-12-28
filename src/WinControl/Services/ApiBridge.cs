@@ -120,7 +120,8 @@ public static class ApiBridge
         }
     }
 
-    private static RespostaPonte Executar(PedidoPonte pedido)
+    /// <summary>Também atende o que chega do servidor (<see cref="ServidorCasa"/>).</summary>
+    internal static RespostaPonte Executar(PedidoPonte pedido)
     {
         try
         {

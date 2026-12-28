@@ -6,7 +6,7 @@ Como colocar no ar o que está pronto no código, seguindo o [ADR-002](adr/002-a
 |---|---|---|
 | TV: ligar, desligar, entrada, volume | não | pronto |
 | Lâmpadas: acender, apagar | não | pronto |
-| Modo TV, Xbox/Steam, cenas, áudio | sim | pelo servidor, só depois do WebSocket. Até lá a Alexa responde que o PC não está conectado. |
+| Modo TV, Xbox/Steam, cenas, áudio | sim | pronto. Com o PC desligado, a Alexa responde que ele não está conectado. |
 
 ## 1. Subir a API no Debian
 
@@ -18,18 +18,21 @@ cd control-center
 cp .env.example .env
 ```
 
-Preencha o `.env`: usuário, hash da senha e chave do JWT, como explicado nele, e as quatro linhas do final:
+Preencha o `.env`: usuário, hash da senha e chave do JWT, como explicado nele, e as linhas do final:
 
 ```bash
-CC_PONTE_MODO=Nenhuma
+COMPOSE_FILE=docker-compose.yml:docker-compose.casa.yml
+CC_PONTE_MODO=WebSocket
+CC_CHAVE_PC=            # openssl rand -hex 32
 CC_CASA_LAMPADAS=true
 CC_ROKU_IP=192.168.0.30
+CC_ROKU_MAC=            # acorda a TV que some da rede ao desligar
 CC_ALEXA_SKILL_ID=
 ```
 
 Copie para o servidor o `lamp_config.json` do PC (bandeja → **Abrir pasta de configuração**). Ele tem as chaves das
-lâmpadas: não o coloque no repositório. Deixe nele só as lâmpadas desta casa, cada uma com o `ip` preenchido, e reserve
-esses IPs no roteador, porque dentro do Docker a API não percebe quando eles mudam.
+lâmpadas: não o coloque no repositório. Deixe nele só as lâmpadas desta casa, cada uma com o `ip` preenchido. O
+`docker-compose.casa.yml` usa a rede do host, então a API percebe sozinha quando esse IP muda.
 
 ```bash
 docker compose up -d --build
@@ -40,6 +43,33 @@ curl -s http://127.0.0.1:5080/health/pronto
 ```
 
 Responde `Degraded` enquanto o PC não se conecta ao servidor. É o esperado.
+
+### Ligar o PC ao servidor
+
+O PC se conecta por HTTPS, então o servidor precisa de um nome com certificado. No nginx, só para a rede local:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name server.exemplo.com;
+    ssl_certificate     /etc/letsencrypt/live/server.exemplo.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/server.exemplo.com/privkey.pem;
+    allow 192.168.0.0/16;
+    deny all;
+
+    location / {
+        proxy_pass http://127.0.0.1:5080;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_read_timeout 1h;
+    }
+}
+```
+
+No PC, em **Configurações → Servidor e API**, ligue **Conectar ao servidor** e preencha o endereço (`server.exemplo.com`) e a
+chave (`CC_CHAVE_PC`). O estado muda para **Conectado**, e `/health/pronto` passa a responder `Healthy`.
 
 ## 2. Expor só a rota da Alexa
 

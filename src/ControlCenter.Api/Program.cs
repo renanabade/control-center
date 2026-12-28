@@ -55,13 +55,20 @@ builder.Services.AddAuthorization();
 
 // ---------------- ponte até os aparelhos ----------------
 builder.Services.AddOptions<OpcoesPonte>().BindConfiguration(OpcoesPonte.Secao);
+builder.Services.AddSingleton<PonteWebSocket>();
 builder.Services.AddSingleton<IPonte>(sp =>
-    sp.GetRequiredService<IOptions<OpcoesPonte>>().Value.Modo.Equals("Simulada", StringComparison.OrdinalIgnoreCase)
-        ? new PonteSimulada()
-        : ActivatorUtilities.CreateInstance<PonteCasa>(sp,
-            sp.GetRequiredService<IOptions<OpcoesPonte>>().Value.Modo.Equals("Nenhuma", StringComparison.OrdinalIgnoreCase)
-                ? new PonteNenhuma()
-                : (IPonte)ActivatorUtilities.CreateInstance<PontePipe>(sp)));
+{
+    IPonte Casa(IPonte pc) => ActivatorUtilities.CreateInstance<PonteCasa>(sp, pc);
+    string modo = sp.GetRequiredService<IOptions<OpcoesPonte>>().Value.Modo;
+    return modo.ToLowerInvariant() switch
+    {
+        "simulada" => new PonteSimulada(),
+        "nenhuma" => Casa(new PonteNenhuma()),
+        "websocket" => Casa(sp.GetRequiredService<PonteWebSocket>()),
+        "pipe" => Casa(ActivatorUtilities.CreateInstance<PontePipe>(sp)),
+        _ => throw new InvalidOperationException($"Ponte:Modo desconhecido: {modo}"),
+    };
+});
 builder.Services.AddOptions<OpcoesCasa>().BindConfiguration(OpcoesCasa.Secao);
 builder.Services.AddSingleton<LampadasCasa>();
 builder.Services.AddSingleton<TvCasa>();
@@ -142,6 +149,7 @@ app.MapAuth();
 app.MapDispositivos();
 app.MapHistorico();
 app.MapAlexa();
+app.MapPc();
 
 await app.RunAsync();
 return 0;

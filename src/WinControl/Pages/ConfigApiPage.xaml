@@ -6,13 +6,29 @@
 
     <ScrollViewer>
         <StackPanel Padding="28,24" Spacing="14" MaxWidth="720" HorizontalAlignment="Left">
+            <TextBlock Text="Servidor da casa" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <Border Style="{StaticResource ConfigCardStyle}">
+                <StackPanel Spacing="12" MinWidth="560">
+                    <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="Conecta este PC à API do seu servidor, para a Alexa trocar cenas, áudio e abrir os jogos. É o PC que se conecta: nenhuma porta fica aberta aqui." />
+                    <ToggleSwitch x:Name="ServidorLigado" Header="Conectar ao servidor" />
+                    <TextBox x:Name="ServidorEndereco" Header="Endereço" PlaceholderText="server.exemplo.com" />
+                    <PasswordBox x:Name="ServidorChave" Header="Chave do PC" PlaceholderText="CC_CHAVE_PC, no .env do servidor" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Button x:Name="ServidorSalvar" Content="Salvar" Style="{StaticResource AccentButtonStyle}" Click="ServidorSalvar_Click" />
+                        <TextBlock x:Name="ServidorStatus" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                    <InfoBar x:Name="ServidorAviso" Severity="Warning" IsClosable="True" />
+                </StackPanel>
+            </Border>
+
             <StackPanel>
-                <TextBlock Text="API remota" Style="{StaticResource SubtitleTextBlockStyle}" />
+                <TextBlock Text="API neste PC" Style="{StaticResource SubtitleTextBlockStyle}" />
                 <TextBlock x:Name="Status" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </StackPanel>
 
             <TextBlock TextWrapping="Wrap"
-                       Text="Opcional. Deixa o celular, outro PC ou uma automação controlar o app pela rede. Sem ela, o Control Center funciona igual, e nada fica aberto na rede." />
+                       Text="Para quem não tem um servidor. Deixa o celular, outro PC ou uma automação controlar o app pela rede. Sem ela, o Control Center funciona igual, e nada fica aberto na rede." />
 
             <InfoBar x:Name="Aviso" IsClosable="True" />
             <InfoBar x:Name="AvisoRede" Severity="Warning" IsClosable="False" Title="Rede pública">

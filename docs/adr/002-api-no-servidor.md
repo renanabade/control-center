@@ -24,13 +24,13 @@ Alexa ──► Cloudflare Tunnel (só /alexa) ──► ControlCenter.Api no De
 
 1. Uma API só, em C#, no Debian. A Alexa é uma rota dela (`POST /alexa`).
 2. O protocolo Tuya fica em `ControlCenter.Aparelhos`, usado pelo app e pela API.
-3. O WinControl abrirá a conexão com o servidor. O PC deixa de ter porta aberta e serviço instalado.
+3. O WinControl abre a conexão com o servidor. O PC deixa de precisar de porta aberta e serviço instalado.
 
 ## Etapas
 
 1. **Feita:** Alexa, TV e lâmpadas dentro da API.
-2. WebSocket entre o PC e o servidor. Até lá, no servidor (`Ponte:Modo=Nenhuma`), os comandos do PC respondem que ele não
-   está conectado.
+2. **Feita:** WebSocket entre o PC e o servidor (`Ponte:Modo=WebSocket`). O PC se identifica com uma chave própria, que só
+   vale para essa conexão, e reconecta sozinho. Com ele desligado, os comandos do PC falham na hora.
 3. Remover o serviço do Windows e o named pipe.
 
 ## Consequências

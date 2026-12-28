@@ -34,8 +34,11 @@ Os pacotes estão em [Releases](https://github.com/renanabade/control-center/rel
   [ADR-001](docs/adr/001-arquitetura-alexa-debian.md).
 - **Alexa, TV e lâmpadas no servidor:** a API atende a Alexa Skill em `POST /alexa`, conferindo a assinatura da Amazon, o id da
   skill e o horário, e fala com as lâmpadas Tuya e a TV Roku sem depender do PC (`Casa` e `Ponte:Modo=Nenhuma`). Novo
-  `POST /api/v1/casa/tv`. O modelo de voz está em `tools/alexa/modelo-pt-BR.json`. Os comandos do PC pelo servidor chegam na
-  próxima etapa ([ADR-002](docs/adr/002-api-no-servidor.md)).
+  `POST /api/v1/casa/tv`. O modelo de voz está em `tools/alexa/modelo-pt-BR.json`. Veja o
+  [ADR-002](docs/adr/002-api-no-servidor.md).
+- **PC conectado ao servidor:** o app abre uma conexão segura com a API no servidor e reconecta sozinho, sem porta aberta no PC.
+  Por ela, a Alexa também troca cenas e áudio e abre o Xbox ou a Steam. Liga em **Configurações → Servidor e API**.
+- **Alexa:** acorda a TV que some da rede ao desligar e entende os sinônimos cadastrados na skill.
 - **Correções:** navegadores e o NVIDIA App não são mais tratados como jogo pelo modo automático do DualSense; resolvido warning `CS8848` em `SettingsWindow.xaml.cs` e atualizado `Microsoft.Bcl.Cryptography` (`NU1903`).
 
 ## 1.1.0 (2026-11-04)
