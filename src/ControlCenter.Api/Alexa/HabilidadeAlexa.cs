@@ -146,9 +146,24 @@ public sealed class HabilidadeAlexa(IPonte ponte, ILogger<HabilidadeAlexa> log)
     private static string Texto(JsonElement e, string campo) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(campo, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
 
+    /// <summary>O nome cadastrado na skill, quando a Alexa reconheceu um sinônimo ("fone" → "JBL"); senão, o que foi falado.</summary>
     private static string Slot(JsonElement intent, string nome) =>
-        intent.TryGetProperty("slots", out var slots) && slots.ValueKind == JsonValueKind.Object && slots.TryGetProperty(nome, out var s)
-            ? Normalizar(Texto(s, "value")) : "";
+        Campo(intent, "slots") is { } slots && Campo(slots, nome) is { } s ? Normalizar(Reconhecido(s) ?? Texto(s, "value")) : "";
+
+    private static string? Reconhecido(JsonElement slot)
+    {
+        if (Campo(slot, "resolutions") is not { } r || !r.TryGetProperty("resolutionsPerAuthority", out var fontes)
+            || fontes.ValueKind != JsonValueKind.Array) return null;
+        foreach (var fonte in fontes.EnumerateArray())
+            if (Campo(fonte, "status") is { } status && Texto(status, "code") == "ER_SUCCESS_MATCH"
+                && fonte.TryGetProperty("values", out var valores) && valores.ValueKind == JsonValueKind.Array && valores.GetArrayLength() > 0
+                && Campo(valores[0], "value") is { } valor && Texto(valor, "name") is { Length: > 0 } achado)
+                return achado;
+        return null;
+    }
+
+    private static JsonElement? Campo(JsonElement e, string nome) =>
+        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(nome, out var v) && v.ValueKind == JsonValueKind.Object ? v : null;
 
     /// <summary>Minúsculas, sem acento e sem espaço sobrando.</summary>
     internal static string Normalizar(string s) => string.Concat(

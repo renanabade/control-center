@@ -185,6 +185,7 @@ public static class Core
         new Thread(Poller) { IsBackground = true, Name = "lampada-poller" }.Start();
         Hotkeys.Start();
         if (ApiServico.Ativa) ApiBridge.Start();   // desligada, nem o pipe existe
+        ServidorCasa.Start();
         Log.Write("control-center iniciado");
     }
 

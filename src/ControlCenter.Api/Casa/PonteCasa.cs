@@ -19,6 +19,8 @@ public sealed class OpcoesCasa
     public string ArquivoLampadas { get; set; } = "";
 
     public string RokuIp { get; set; } = "";
+    /// <summary>Opcional: acorda a TV que desliga a rede junto (Wake-on-LAN). Num container, só funciona com a rede do host.</summary>
+    public string RokuMac { get; set; } = "";
     public string HdmiPc { get; set; } = "tvinput.hdmi2";
     public string HdmiOutro { get; set; } = "tvinput.hdmi1";
 }

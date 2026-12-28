@@ -73,6 +73,58 @@ public sealed class CasaTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    /// <summary>Fora da rede nas primeiras tentativas, como a TV acordando.</summary>
+    private sealed class RokuDormindo(int falhas) : HttpMessageHandler
+    {
+        public int Tentativas;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct) =>
+            ++Tentativas <= falhas ? throw new HttpRequestException("sem rota") : Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+    }
+
+    private static ApiFactory ComTvQueDorme(RokuDormindo roku) => new()
+    {
+        Config = new() { ["Ponte:Modo"] = "Nenhuma", ["Casa:RokuIp"] = "10.0.0.9", ["Casa:RokuMac"] = "00:00:00:00:00:01" },
+        Servicos = s => s.AddHttpClient(TvCasa.Cliente).ConfigurePrimaryHttpMessageHandler(() => roku),
+    };
+
+    [Fact]
+    public async Task Ligar_insiste_ate_a_tv_acordar()
+    {
+        var roku = new RokuDormindo(2);
+        await using var api = ComTvQueDorme(roku);
+        var c = await api.ClienteLogadoAsync();
+        Assert.Equal(HttpStatusCode.NoContent, (await c.PostAsJsonAsync("/api/v1/casa/tv", new ComandoTvCasa("ligar"), Ct)).StatusCode);
+        Assert.Equal(3, roku.Tentativas);
+    }
+
+    [Fact]
+    public async Task Tv_que_nao_acorda_desiste_antes_da_alexa()
+    {
+        await using var api = ComTvQueDorme(new RokuDormindo(1000));
+        var c = await api.ClienteLogadoAsync();
+        var inicio = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await c.PostAsJsonAsync("/api/v1/casa/tv", new ComandoTvCasa("ligar"), Ct)).StatusCode);
+        Assert.InRange(inicio.Elapsed.TotalSeconds, 4, 6.4);
+    }
+
+    [Theory]
+    [InlineData("a4:29:00:00:00:01", true)]
+    [InlineData("a4-29-00-00-00-01", true)]
+    [InlineData("", false)]
+    [InlineData("a4:29", false)]
+    [InlineData("zz:29:00:00:00:01", false)]
+    public void Mac_e_pacote_de_wake_on_lan(string mac, bool valido)
+    {
+        var bytes = TvCasa.LerMac(mac);
+        Assert.Equal(valido, bytes != null);
+        if (bytes == null) return;
+        var p = TvCasa.PacoteWol(bytes);
+        Assert.Equal(102, p.Length);
+        Assert.All(p[..6], b => Assert.Equal(0xFF, b));
+        Assert.Equal(bytes, p[^6..]);
+    }
+
     private sealed class RokuFalsa(HttpStatusCode status) : HttpMessageHandler
     {
         public readonly ConcurrentQueue<string> Pedidos = new();

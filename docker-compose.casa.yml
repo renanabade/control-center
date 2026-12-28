@@ -1,0 +1,12 @@
+# O servidor da casa: aparelhos de verdade. Ative com COMPOSE_FILE no .env (veja .env.example).
+services:
+  api:
+    # a rede do host: os avisos das lâmpadas (que corrigem o IP delas) e o Wake-on-LAN da TV são broadcast, e não passam
+    # pela rede do Docker
+    network_mode: host
+    ports: !reset []
+    environment:
+      # só este computador: quem abre para a rede e para a internet são o nginx e o cloudflared
+      Urls: http://127.0.0.1:5080
+    restart: unless-stopped
+    mem_limit: 256m

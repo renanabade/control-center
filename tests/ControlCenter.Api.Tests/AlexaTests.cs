@@ -232,6 +232,32 @@ public sealed class AlexaTests
     }
 
     [Theory]
+    [InlineData("ER_SUCCESS_MATCH", "\"Echo Dot\"")]     // "caixinha" é sinônimo cadastrado
+    [InlineData("ER_SUCCESS_NO_MATCH", null)]
+    public async Task Sinonimo_vale_pelo_nome_cadastrado(string codigo, string? esperado)
+    {
+        var ponte = new PonteEspia();
+        var intent = JsonSerializer.SerializeToElement(new
+        {
+            name = "TrocarAudioIntent",
+            slots = new
+            {
+                saida = new
+                {
+                    value = "caixinha",
+                    resolutions = new
+                    {
+                        resolutionsPerAuthority = new[] { new { status = new { code = codigo }, values = new[] { new { value = new { name = "Echo Dot" } } } } },
+                    },
+                },
+            },
+        });
+        var fala = await new HabilidadeAlexa(ponte, Microsoft.Extensions.Logging.Abstractions.NullLogger<HabilidadeAlexa>.Instance).ResponderAsync(intent, Ct);
+        Assert.Equal(esperado != null, fala.Sucesso);
+        if (esperado != null) Assert.Contains(esperado, ponte.Comandos.Last());
+    }
+
+    [Theory]
     [InlineData("LampadaIntent")]
     [InlineData("TvHdmiIntent")]
     [InlineData("TvVolumeIntent")]

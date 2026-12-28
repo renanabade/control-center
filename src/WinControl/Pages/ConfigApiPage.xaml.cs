@@ -18,10 +18,28 @@ public sealed partial class ConfigApiPage : Page
     public ConfigApiPage()
     {
         InitializeComponent();
-        _timer.Tick += (_, _) => _ = Atualizar();
+        _timer.Tick += (_, _) => { MostrarServidor(); _ = Atualizar(); };
         Loaded += (_, _) => { _timer.Start(); _ = Atualizar(); };
         Unloaded += (_, _) => _timer.Stop();
         UsuarioBox.Text = ApiServico.Usuario;
+        ServidorLigado.IsOn = ServidorCasa.Cfg.Ativo;
+        ServidorEndereco.Text = ServidorCasa.Cfg.Endereco;
+        ServidorChave.Password = ServidorCasa.Cfg.Chave;
+        MostrarServidor();
+    }
+
+    private void MostrarServidor()
+    {
+        string s = ServidorCasa.Texto(ServidorCasa.Agora);
+        ServidorStatus.Text = char.ToUpper(s[0]) + s[1..];
+    }
+
+    private void ServidorSalvar_Click(object sender, RoutedEventArgs e)
+    {
+        var erro = ServidorCasa.Definir(ServidorLigado.IsOn, ServidorEndereco.Text, ServidorChave.Password);
+        ServidorAviso.IsOpen = erro != null;
+        ServidorAviso.Message = erro ?? "";
+        MostrarServidor();
     }
 
     private async Task Atualizar()

@@ -8,10 +8,12 @@ services:
       Autenticacao__Usuario: ${CC_USUARIO:-admin}
       Autenticacao__SenhaHash: ${CC_SENHA_HASH:?defina CC_SENHA_HASH no .env}
       Autenticacao__ChaveJwt: ${CC_CHAVE_JWT:?defina CC_CHAVE_JWT no .env}
-      # Simulada: aparelhos de mentira. Nenhuma: o servidor da casa, com TV e lâmpadas de verdade e sem o PC
+      # Simulada: aparelhos de mentira. WebSocket: o servidor da casa, veja docker-compose.casa.yml
       Ponte__Modo: ${CC_PONTE_MODO:-Simulada}
+      Ponte__ChavePc: ${CC_CHAVE_PC:-}
       Casa__Lampadas: ${CC_CASA_LAMPADAS:-false}
       Casa__RokuIp: ${CC_ROKU_IP:-}
+      Casa__RokuMac: ${CC_ROKU_MAC:-}
       Alexa__SkillId: ${CC_ALEXA_SKILL_ID:-}
     volumes:
       - dados:/data

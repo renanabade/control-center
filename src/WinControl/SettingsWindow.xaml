@@ -34,7 +34,7 @@
                 <NavigationViewItem Content="Aparelhos" Tag="aparelhos">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE7FC;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="API remota" Tag="api">
+                <NavigationViewItem Content="Servidor e API" Tag="api">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE968;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>

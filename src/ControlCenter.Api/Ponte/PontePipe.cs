@@ -10,10 +10,13 @@ public sealed class OpcoesPonte
     public const string Secao = "Ponte";
 
     /// <summary>
-    /// "Pipe" fala com o app da bandeja; "Simulada" roda sem hardware (Docker, demonstração); "Nenhuma" é o servidor sem
+    /// "Pipe" fala com o app da bandeja neste PC; "WebSocket" é o servidor da casa, onde o app do PC se conecta; "Simulada" roda sem hardware (Docker, demonstração); "Nenhuma" é o servidor sem
     /// PC ligado a ele: os comandos da casa funcionam e os do PC falham na hora, sem esperar.
     /// </summary>
     public string Modo { get; set; } = "Pipe";
+    public bool EhWebSocket => Modo.Equals("WebSocket", StringComparison.OrdinalIgnoreCase);
+    /// <summary>A chave que o app do PC apresenta ao se conectar. Obrigatória no modo WebSocket.</summary>
+    public string ChavePc { get; set; } = "";
     public string NomePipe { get; set; } = ProtocoloPonte.NomePipe;
     public int TimeoutConexaoMs { get; set; } = 2000;
     /// <summary>Folgado porque acordar a lâmpada pelo Bluetooth e avisar as janelas da troca de tema demoram.</summary>

@@ -206,3 +206,33 @@ public sealed class NaoEhJogoTests
     [InlineData("Archipelago", false)]
     public void Separa_programas_de_jogos(string exe, bool ignora) => Assert.Equal(ignora, NaoEhJogo.Conferir(exe));
 }
+
+public sealed class EnderecoServidorTests
+{
+    [Theory]
+    [InlineData("server.exemplo.com", "wss://server.exemplo.com/pc")]
+    [InlineData(" https://server.exemplo.com/ ", "wss://server.exemplo.com/pc")]
+    [InlineData("server.exemplo.com:8443", "wss://server.exemplo.com:8443/pc")]
+    [InlineData("http://localhost:5080", "ws://localhost:5080/pc")]
+    public void Aceita_o_nome_ou_o_endereco(string texto, string esperado) =>
+        Assert.Equal(esperado, EnderecoServidor.Ler(texto, "/pc").uri?.ToString());
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("http://192.168.0.10:5080")]
+    [InlineData("ftp://server.exemplo.com")]
+    [InlineData("nome com espaço")]
+    public void Recusa_o_que_nao_serve(string texto)
+    {
+        var (uri, erro) = EnderecoServidor.Ler(texto, "/pc");
+        Assert.Null(uri);
+        Assert.NotNull(erro);
+    }
+
+    [Fact]
+    public void Espera_cresce_ate_um_minuto()
+    {
+        Assert.Equal(2, EnderecoServidor.Espera(0).TotalSeconds);
+        Assert.Equal(60, EnderecoServidor.Espera(1000).TotalSeconds);
+    }
+}
